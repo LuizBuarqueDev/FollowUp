@@ -1,0 +1,147 @@
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-healthcheck: &healthcheck
+  interval: 20s
+  timeout: 6s
+  retries: 4
+  start_period: 30s
+
+services:
+  postgres:
+    <<: *service
+    build: ./postgres
+    environment:
+      POSTGRES_USER: followup_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+      FOLLOWUP_DB_PASSWORD: ${FOLLOWUP_DB_PASSWORD:?Set FOLLOWUP_DB_PASSWORD}
+      EVOLUTION_DB_PASSWORD: ${EVOLUTION_DB_PASSWORD:?Set EVOLUTION_DB_PASSWORD}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - postgres_backups:/backups
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "postgres", "-U", "followup_admin"]
+    mem_limit: 512m
+
+  redis:
+    <<: *service
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [cache]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "redis-cli", "ping"]
+    mem_limit: 128m
+
+  backend:
+    <<: *service
+    build: ../backend
+    environment:
+      PGHOST: postgres
+      PGDATABASE: followup
+      PGUSER: followup_app
+      PGPASSWORD: ${FOLLOWUP_DB_PASSWORD:?Set FOLLOWUP_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/internal/health', timeout=5).close()"]
+    mem_limit: 192m
+
+  n8n:
+    <<: *service
+    image: docker.n8n.io/n8nio/n8n:3.5.4
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n_app
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: ${FOLLOWUP_TIMEZONE:-America/Sao_Paulo}
+      TZ: ${FOLLOWUP_TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness', {signal: AbortSignal.timeout(5000)}).then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      start_period: 90s
+    mem_limit: 1024m
+
+  evolution:
+    <<: *service
+    image: evoapicloud/evolution-api:v2.3.8
+    environment:
+      SERVER_URL: http://evolution:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Set EVOLUTION_API_KEY}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution_app:${EVOLUTION_DB_PASSWORD:?Set EVOLUTION_DB_PASSWORD}@postgres:5432/evolution?schema=evolution_api
+      DATABASE_CONNECTION_CLIENT_NAME: followup_evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      DATABASE_SAVE_IS_ON_WHATSAPP: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/0
+      CACHE_REDIS_PREFIX_KEY: followup
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      CACHE_LOCAL_ENABLED: "false"
+      TELEMETRY: "false"
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks: [default, cache]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/', {signal: AbortSignal.timeout(5000)}).then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      start_period: 90s
+    mem_limit: 1024m
+
+  ingress:
+    <<: *service
+    build: ./ingress
+    networks:
+      default:
+      edge:
+        aliases: [followup-ingress]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+    mem_limit: 64m
+
+networks:
+  cache:
+    internal: true
+  edge:
+    internal: true
+
+volumes:
+  postgres_data:
+  postgres_backups:
+  n8n_data:
+  evolution_instances:

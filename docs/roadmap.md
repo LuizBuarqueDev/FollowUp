@@ -1,6 +1,8 @@
 # Roteiro de desenvolvimento
 
-Todas as tarefas abaixo estão planejadas. Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas menores que mantenham os contratos testáveis. A primeira entrega é `FU-01`. A criação e o vínculo do vendedor no backend começam em `FU-02`, e `FU-03` completa as regras de ciclo de vida e o isolamento dos dados.
+Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas menores que mantenham os contratos testáveis. A criação e o vínculo do vendedor no backend começam em `FU-02`, e `FU-03` completa as regras de ciclo de vida e o isolamento dos dados.
+
+`FU-01` está implementada e validada localmente. Os seis serviços locais passaram nas verificações de saúde. Os testes confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração dos três bancos em outro projeto Docker. A homologação no Coolify, a ativação e verificação do Cloudflare Tunnel e a medição de recursos na VM seguem pendentes. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
 
 | ID | Entrega | Depende de | Aceite |
 | --- | --- | --- | --- |

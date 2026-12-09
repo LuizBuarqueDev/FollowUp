@@ -2,7 +2,7 @@
 
 O FollowUp agenda mensagens de acompanhamento pelo WhatsApp do vendedor. O vendedor conecta sua conta em uma página simples, encaminha os contatos que quer acompanhar ao seu grupo de gerenciamento e consulta ou altera os prazos pelo próprio grupo. O prazo inicial é de 14 dias. O envio depende do consentimento do destinatário.
 
-O repositório contém as especificações e a estrutura inicial. A implementação começa pela infraestrutura na tarefa `FU-01`. A VM existente com Coolify é o destino previsto para os serviços de backend, e a página do vendedor será hospedada na Vercel.
+A infraestrutura de `FU-01` está implementada e validada localmente. A VM existente com Coolify é o destino previsto para os serviços de backend, e a página do vendedor será hospedada na Vercel. [Implantação e verificação](infra/README.md).
 
 ## Onde começar
 
