@@ -1,0 +1,57 @@
+# Contratos de integração
+
+Contratos iniciais do FollowUp. Os nomes abaixo pertencem à aplicação. A versão fixa do Evolution e seus payloads externos são selecionados e verificados nas [validações do roteiro](roadmap.md#validações-externas).
+
+## Conexão com o WhatsApp
+
+| Método e rota | Resultado |
+| --- | --- |
+| `POST /v1/connection` | Inicia ou retoma a conexão. Reutiliza a instância reservada ao vendedor e o QR ainda válido. Gera outro QR se necessário. Retorna `200` com o estado atual. |
+| `GET /v1/connection` | Consulta o estado e o QR válido, quando disponível, com `200`. A consulta é somente leitura. |
+
+O link inicial usa um token opaco e temporário no fragmento da URL. O navegador lê o token, retira-o da URL e o mantém em memória durante a sessão. Cada chamada usa `Authorization: Bearer <token>`. O backend guarda apenas o hash, vincula o token a um vendedor e valida seu prazo, revogação e habilitação do vendedor. As respostas incluem `Cache-Control: no-store`. A página consulta periodicamente até a confirmação e usa `POST` quando o QR expira. Após perder a sessão do navegador, o vendedor pode reabrir o link enquanto válido.
+
+Formato para ambos os métodos:
+
+```json
+{
+  "status": "awaiting_scan",
+  "qr_code": {
+    "image_data_url": "data:image/png;base64,AA==",
+    "expires_at": "2030-01-01T12:01:00Z"
+  }
+}
+```
+
+O exemplo usa bytes ilustrativos. `status` pode ser `idle`, `awaiting_scan`, `connected`, `disconnected` ou `error`. `qr_code` é `null` quando o QR ainda está indisponível, venceu ou a sessão foi conectada. Se estiver `awaiting_scan` sem QR, a página pode repetir o `POST` com intervalo limitado. A autoridade sobre o estado é o backend. Tokens inválidos, revogados ou expirados retornam `401`, vendedor desativado retorna `403`, limite de chamadas retorna `429` e uma indisponibilidade temporária que inviabilize a operação retorna `503`.
+
+## Webhook do Evolution
+
+| Rota privada | Credencial | Resposta |
+| --- | --- | --- |
+| `POST /internal/v1/webhooks/evolution` | Origem em rede privada e autenticação de serviço suportada pela versão ou pelo ingresso de rede. | `204` para evento aceito, ignorado ou já processado após resultado durável. `400` para conteúdo inválido, `401` ou `403` para acesso recusado e `503` se a persistência falhar. |
+
+O adaptador verifica a origem e o envelope, resolve o identificador da instância e normaliza apenas os campos usados naquele tipo de evento. Para mensagens de grupo, preserva identificadores de mensagem, grupo e remetente, o instante original e o tipo de conteúdo. O negócio considera apenas o grupo vinculado e o remetente autorizado. Para estado de conexão, conserva identificadores e ordenação quando o provedor os oferecer. Se o evento puder estar fora de ordem ou desatualizado, consulta a situação atual antes de alterar a associação.
+
+Eventos com efeito durável usam chave de deduplicação estável dentro da instância, definida por tipo com base no identificador ou na semântica observada na versão adotada. O processamento do cadastro e dos comandos grava a chave e a alteração no mesmo commit. A criação de grupo e as respostas do bot exigem intenções identificáveis separadas da transação de entrada. A ingestão descarta mensagens privadas sem registrar o conteúdo ou disparar fluxos.
+
+## Processamento periódico pelo n8n
+
+| Rota privada | Credencial | Resposta |
+| --- | --- | --- |
+| `POST /internal/v1/followups/process` | Token de serviço próprio do n8n no cabeçalho `Authorization`. | `200` com contadores do lote, `401` ou `403` para acesso recusado e `503` quando o backend não puder processar ou registrar o lote com segurança. |
+
+A chamada não tem corpo. O backend determina o limite do lote e o timeout com base no ambiente. O processamento procura itens vencidos e elegíveis para tentativa, reserva-os e aplica as regras de envio. O n8n registra o resultado e chama novamente no ciclo seguinte, inclusive quando houver mais trabalho pendente. Se houver timeout no n8n, a chamada seguinte respeita as reservas e tentativas já gravadas.
+
+```json
+{
+  "claimed": 3,
+  "sent": 1,
+  "deferred": 1,
+  "blocked": 0,
+  "failed": 0,
+  "uncertain": 1
+}
+```
+
+`claimed` conta itens reservados pelo ciclo. Os demais campos contam resultados desse conjunto. `deferred` indica retorno à fila para novo processamento, `blocked` indica bloqueio por condição de elegibilidade e `uncertain` indica conciliação pendente. O erro de um item com resultado registrado aparece nos contadores do lote. Identificadores de clientes e conteúdo das mensagens ficam no backend.

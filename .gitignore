@@ -1,0 +1,25 @@
+# Configuração privada
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Frontend
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+
+# Artefatos locais de operação
+/infra/backups/
+*.dump
+*.sql.gz

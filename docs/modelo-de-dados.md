@@ -1,0 +1,37 @@
+# Modelo inicial do PostgreSQL
+
+O esquema abaixo descreve as entidades e as restrições que as migrações devem garantir. Os campos de estado podem ser implementados com tipos ou constraints compatíveis com as migrações do projeto.
+
+| Entidade | Campos e restrições principais |
+| --- | --- |
+| `sellers` | `id`, `name`, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`), `created_at`. Um número vinculado só pode constar em um vendedor não arquivado. |
+| `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`. A sessão do provedor fica em armazenamento privado do Evolution. |
+| `connection_tokens` | `seller_id`, `token_hash` único, `expires_at`, `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
+| `management_groups` | `id`, `seller_id` único, `instance_id`, `provider_group_id` quando confirmado, estado de provisionamento e de boas-vindas. O grupo mapeia uma única instância. |
+| `customers` | `id`, `seller_id`, `name`, `phone_e164`, `created_at`. Unicidade em `(seller_id, phone_e164)`. O estado atual de acompanhamento é consultado em `followups`. |
+| `customer_consents` | `seller_id`, `customer_id`, ação registrada (`granted`, `revoked`), `occurred_at`, origem, referência mínima de evidência e autor do registro. Sem autorização válida, o consentimento é pendente. |
+| `followups` | `id`, `seller_id`, `customer_id`, `reference` única por vendedor, `due_at`, `state`, `next_attempt_at`, `cancel_requested_at`, identificação e expiração da reserva. Um acompanhamento por cliente no MVP. |
+| `message_templates` | `id`, `name`, `body`, versão e data de criação. A configuração global aponta para a versão vigente. |
+| `message_logs` | `id`, `seller_id`, `instance_id`, `followup_id` quando aplicável, tipo de operação, identificador da tentativa, versão do modelo quando usada, estado, referência externa, motivo sanitizado e datas. Preserva tentativas de follow-up e mensagens operacionais do grupo. |
+| `global_settings` | `default_followup_days` inicial de `14`, referência do modelo padrão e metadados da última alteração. |
+| `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. |
+
+## Integridade
+
+- Usar chaves estrangeiras e, nas relações que incluem `seller_id`, garantir correspondência com o titular do registro pai. Uma inserção cruzada de cliente, instância, grupo ou acompanhamento deve falhar mesmo com identificadores válidos.
+- Preservar o histórico ao desativar ou arquivar vendedores e ao remover acompanhamentos. Manter registrado qual modelo e instância foram usados em cada envio confirmado, ainda que a configuração mude depois.
+- Indexar os campos de estado e datas usados para buscar trabalho vencido. Reservar itens e registrar mudanças de estado de forma atômica, inclusive quando dois ciclos do n8n estiverem ativos.
+
+## Estados do acompanhamento
+
+| Estado | Significado |
+| --- | --- |
+| `pending` | Aguardando vencimento, reconexão, reativação do vendedor ou retentativa confirmadamente segura. |
+| `blocked` | O vencimento chegou e falta consentimento válido. Uma autorização válida permite reavaliar o item, desde que ele não tenha sido cancelado. |
+| `processing` | Reservado por uma execução. Pode ter uma tentativa de envio registrada. |
+| `sent` | Provedor confirmou o aceite. Eventual comprovante de entrega fica no registro da mensagem. |
+| `uncertain` | Uma tentativa aberta precisa de conciliação antes de qualquer novo disparo. |
+| `failed` | Falha definitiva ou limite de retentativas aplicável atingido. |
+| `cancelled` | Trabalho futuro encerrado, com histórico preservado. |
+
+Em uma recuperação, `processing` com reserva expirada e sem tentativa aberta volta para `pending`. Se houver cancelamento solicitado, o destino nesse caso é `cancelled`. Com tentativa aberta, vai para `uncertain` e preserva o pedido de cancelamento. Uma resolução de `uncertain` só libera um novo disparo após evidência de que o provedor não aceitou a tentativa anterior e nova verificação da elegibilidade. Se o provedor rejeitou a tentativa e existe pedido de cancelamento, encerrar como `cancelled`. Se houve aceite, registrar `sent` e preservar a informação de eventual cancelamento ou revogação concomitante no histórico.

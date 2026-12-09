@@ -1,0 +1,35 @@
+# 04 · Agendamento e envio
+
+Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
+
+## Agendamento
+
+- Criar um agendamento por novo cliente. Calcular o vencimento a partir da data de inclusão e do prazo global, que começa em 14 dias corridos. Armazenar instantes em UTC e tratar cada dia de prazo como 24 horas no MVP. Alterações globais afetam novos cadastros. Alterações individuais seguem a [especificação de comandos](05-comandos-administracao.md).
+- O PostgreSQL guarda o vencimento (`due_at`) e o instante da próxima retentativa (`next_attempt_at`), quando aplicável. O n8n dispara o processamento periódico em lotes pelo [contrato interno](../contratos.md#processamento-periódico-pelo-n8n).
+- A reserva de um item é atômica, com prazo de expiração para recuperação. Apenas o processamento que ainda detém a reserva pode registrar a tentativa de envio. A reserva expirada pode voltar à fila se a tentativa externa ainda não tiver sido registrada.
+
+## Envio
+
+- Na hora de disparar, verificar novamente vendedor habilitado, consentimento válido, estado do acompanhamento e sessão conectada. Usar a instância vinculada ao vendedor e o modelo configurado pelo administrador. O envio elegível é automático.
+- Manter pendente e reagendar a verificação quando a sessão estiver desconectada. Para falhas temporárias com rejeição confirmada, a política de retentativa deve estabelecer intervalo, limite e tratamento da falha definitiva. Agendamentos vencidos sem consentimento ficam bloqueados até existir autorização válida. Uma revogação cancela o trabalho ainda não enviado e impede novos disparos enquanto uma tentativa em curso aguarda resultado. A última verificação antes da chamada externa considera a revogação e os pedidos de cancelamento.
+- Gravar a intenção de envio com identificador próprio antes da chamada externa. Ao receber confirmação de aceite do provedor, registrar sua referência quando disponível e encerrar o agendamento como `sent`. Registrar a condição de entrega separadamente se o provedor oferecer confirmação específica.
+- Em timeout com aceite desconhecido, ou recuperação após queda com uma tentativa externa aberta, registrar `uncertain`. A operação deve reconciliar o resultado usando evidência do provedor ou tratar a pendência manualmente. A retentativa automática exige evidência de que a mensagem anterior não foi aceita.
+- O MVP prevê um envio automático por cadastro. Recorrência e reativação após encerramento ficam como decisões de produto posteriores.
+
+## Modelo inicial
+
+> Olá, tudo bem?
+>
+> Estou passando para retomar nosso contato e saber se ainda tem interesse em conversarmos sobre o que havíamos tratado.
+>
+> Fico à disposição!
+
+## Critérios de aceite
+
+| ID | Verificação |
+| --- | --- |
+| AGE-01 | Criar agendamento com prazo curto em teste e confirmar que o n8n aciona o processamento na primeira consulta após o vencimento. Reiniciar antes do vencimento e confirmar que o mesmo item é retomado. |
+| AGE-02 | Disparar dois ciclos concorrentes para o mesmo item e confirmar uma única reserva válida. Expirar uma reserva sem tentativa aberta e verificar a retomada. |
+| ENV-01 | Realizar envio elegível pela conta vinculada e registrar o aceite do provedor. Repetir a consulta e observar um único envio. Confirmar o recebimento com uma conta de teste no piloto. |
+| ENV-02 | Testar envio vencido com sessão desconectada, vendedor desativado, consentimento pendente e consentimento revogado. Confirmar zero chamadas externas nesses cenários e retentativa apenas quando elegível. |
+| ENV-03 | Simular rejeição temporária confirmada, falha definitiva e timeout com aceite desconhecido. Conferir retentativa programada, registro da falha e reconciliação sem reenvio automático, respectivamente. Repetir o último cenário com queda entre a chamada e a gravação do resultado. |

@@ -1,0 +1,28 @@
+# Roteiro de desenvolvimento
+
+Todas as tarefas abaixo estão planejadas. Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas menores que mantenham os contratos testáveis. A primeira entrega é `FU-01`. A criação e o vínculo do vendedor no backend começam em `FU-02`, e `FU-03` completa as regras de ciclo de vida e o isolamento dos dados.
+
+| ID | Entrega | Depende de | Aceite |
+| --- | --- | --- | --- |
+| `FU-01` | Definir Compose, versões, redes, persistência, limites e rotina de backup. Subir a stack de desenvolvimento e documentar a implantação. | — | [INF-01 a INF-03](specs/01-infraestrutura.md#critérios-de-aceite) |
+| `FU-02` | Criar cadastro mínimo de vendedor e emissão de link, implementar conexão e reconexão por QR com a página Next.js. | `FU-01` | [CON-01 a CON-04](specs/02-conexao.md#critérios-de-aceite) |
+| `FU-03` | Completar vínculo e ciclo de vida de vendedores, migrações de propriedade dos registros e verificações de isolamento. | `FU-02` | [VEN-01 e VEN-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
+| `FU-04` | Provisionar grupo, registrar o vínculo e enviar instruções após a conexão. Validar o escopo de eventos autorizados. | `FU-03`, `VAL-01` e evidências de autoria da `VAL-02` | [GRP-01 e GRP-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
+| `FU-05` | Normalizar cartões encaminhados, deduplicar o cadastro e gravar o agendamento inicial junto ao contato. | `FU-04`, `VAL-02` | [CT-01 e CT-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
+| `FU-06` | Criar consulta e reserva de vencidos no backend e workflow periódico no n8n. Exercitar a execução com adaptador simulado. | `FU-05` | [AGE-01 e AGE-02](specs/04-agendamento-envio.md#critérios-de-aceite) |
+| `FU-07` | Integrar envio, modelo inicial, registro administrativo mínimo de consentimento, histórico e política de retentativa e conciliação. | `FU-06` | [ENV-01 a ENV-03](specs/04-agendamento-envio.md#critérios-de-aceite) |
+| `FU-08` | Implementar os comandos do grupo e completar as operações administrativas privadas. | `FU-07` | [CMD-01, CMD-02 e ADM-01](specs/05-comandos-administracao.md#critérios-de-aceite) |
+| `FU-09` | Instrumentar alertas e validar acesso, falhas, reinício e restauração. Medir recursos no host alvo. | `FU-08`, `VAL-04` | [SEG-01 e OPS-01 a OPS-03](specs/06-seguranca-operacao.md#critérios-de-aceite), [INF-04](specs/01-infraestrutura.md#critérios-de-aceite) |
+
+Em `FU-03` e `FU-04`, verifique antecipadamente o isolamento das entidades e fluxos já disponíveis. Complete os cenários de aceite que dependem de clientes e histórico assim que `FU-05` e `FU-07` disponibilizarem esses registros. As dependências do roteiro representam a ordem de integração das entregas. Provas com serviços simulados podem avançar enquanto o ambiente externo estiver pendente.
+
+## Validações externas
+
+| ID | Quando | Evidência de conclusão |
+| --- | --- | --- |
+| `VAL-01` | Após a primeira conexão real, antes de concluir `FU-04`. | Versão e cenário registrados. Confirmar criação de grupo, participantes mínimos, permissões, identificador retornado e possibilidade de localizar o grupo após resposta ambígua. A [referência de criação de grupo do Evolution](https://skmtc.dev/evolution-foundation/apis/evolution-api-3/docs/group/create/:instance/post) lista participantes no contrato. A composição efetivamente permitida precisa de teste. |
+| `VAL-02` | Assim que houver grupo de teste e antes de concluir a ingestão real em `FU-05`. | Capturar fixtures sanitizadas de cartão encaminhado, texto, mensagem privada e mensagens do titular e do FollowUp usando a mesma sessão. Confirmar como validar a origem do webhook, identificar o grupo e o remetente, diferenciar respostas do sistema e deduplicar a reentrega. [Referência de webhooks do Evolution](https://github.com/evolution-foundation/evolution-docs/blob/main/docs/02-Configuration/Webhooks.md). |
+| `VAL-03` | Após `FU-07`, antes de habilitar o envio em produção. | Confirmar o recebimento de um follow-up após 14 dias com contas de teste autorizadas, verificar a sessão, o consentimento e o comportamento do provedor. Registrar o método de consentimento e revogação do piloto e a decisão sobre o uso do Evolution para produção. |
+| `VAL-04` | Iniciar em `FU-01` e repetir com a stack completa. | Rodar em Ubuntu Server no Core 2 Duo e registrar CPU, RAM e disco em repouso e durante conexão, recebimento de eventos, agendamento e envio. Comparar com a capacidade instalada e verificar reinício com persistência. |
+
+A tarefa `FU-01` pode ser concluída com o ambiente de desenvolvimento comprovado. A homologação de produção inclui a implantação no host alvo, as quatro validações externas e os casos de recuperação de `FU-09`.
