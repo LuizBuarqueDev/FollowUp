@@ -2,7 +2,7 @@
 
 O FollowUp agenda mensagens de acompanhamento pelo WhatsApp do vendedor. O vendedor conecta sua conta em uma página simples, encaminha os contatos que quer acompanhar ao seu grupo de gerenciamento e consulta ou altera os prazos pelo próprio grupo. O prazo inicial é de 14 dias. O envio depende do consentimento do destinatário.
 
-O repositório contém as especificações e a estrutura inicial. A implementação começa pela infraestrutura na tarefa `FU-01`.
+O repositório contém as especificações e a estrutura inicial. A implementação começa pela infraestrutura na tarefa `FU-01`. A VM existente com Coolify é o destino previsto para os serviços de backend, e a página do vendedor será hospedada na Vercel.
 
 ## Onde começar
 
@@ -21,6 +21,6 @@ O repositório contém as especificações e a estrutura inicial. A implementaç
 | --- | --- |
 | [backend/](backend/README.md) | FastAPI, regras de negócio, migrações e testes de backend. |
 | [frontend/](frontend/README.md) | Página de conexão em Next.js, React e TypeScript na Vercel. |
-| [infra/](infra/README.md) | Docker Compose, Cloudflare Tunnel, backup e restauração. |
+| [infra/](infra/README.md) | Docker Compose para o Coolify, Cloudflare Tunnel, backup e restauração. |
 | [n8n/](n8n/README.md) | Workflows versionados de agendamento e operação. |
 | [docs/](docs/specs/README.md) | Especificações, contratos e decisões de projeto. |

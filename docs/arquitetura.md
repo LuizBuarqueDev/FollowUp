@@ -6,12 +6,15 @@ O FastAPI é responsável pelas regras de negócio. O PostgreSQL mantém o estad
 flowchart LR
     Vendedor -->|abre link individual| Vercel[Next.js na Vercel]
     Vercel -->|HTTPS com credencial temporária| Tunnel[Cloudflare Tunnel]
-    Tunnel -->|rotas públicas de conexão| API[FastAPI]
-    API --> DB[(PostgreSQL)]
-    API -->|instância, QR, grupo e envio| Evolution[Evolution API]
-    Evolution -->|webhook privado| API
+    Tunnel -->|origem privada| Ingresso[Proxy de entrada]
+    subgraph VM[VM com Coolify]
+        Ingresso -->|somente conexão| API[FastAPI]
+        API --> DB[(PostgreSQL)]
+        API -->|instância, QR, grupo e envio| Evolution[Evolution API]
+        Evolution -->|webhook privado| API
+        N8N[n8n] -->|aciona processamento periódico| API
+    end
     Evolution <-->|sessões dos vendedores| WhatsApp
-    N8N[n8n] -->|aciona processamento periódico| API
     Operacao[Operação administrativa] -->|acesso privado| API
 ```
 
@@ -25,10 +28,12 @@ No diagrama, a chamada à API parte da página executada no navegador e passa pe
 | n8n | Cadência, acionamento e monitoramento da execução. Chama o FastAPI em rede privada com credencial própria. |
 | Evolution API | Criação e consulta de instâncias, QR Code, eventos do WhatsApp, operações de grupo e envio. O FastAPI isola suas particularidades em um adaptador. |
 | Redis | Dependência opcional conforme os requisitos da versão e da configuração escolhidas. |
+| Coolify | Implanta e opera a stack de backend a partir do Docker Compose versionado. |
+| Cloudflare Tunnel e proxy de entrada | O Tunnel publica o hostname da API. O proxy aplica a lista de rotas e métodos públicos antes do FastAPI. |
 
 ## Limites de acesso
 
-- Expor pelo Tunnel somente o contrato de conexão em `/v1/connection`, com controle de rota e método no ingresso e validação pelo FastAPI. Configurar a origem da Vercel explicitamente para as chamadas do navegador.
+- Encaminhar o hostname público do Tunnel ao proxy de entrada da stack. Liberar o caminho exato `/v1/connection` nos métodos `GET`, `POST` e `OPTIONS` para o preflight de CORS. Configurar a origem da Vercel explicitamente e manter a autenticação das operações `GET` e `POST` no FastAPI.
 - Restringir webhook, endpoints internos do n8n, saúde administrativa, ferramentas de documentação e operação à rede privada. Usar usuários e credenciais de banco restritos a cada serviço que precisar do PostgreSQL.
 - Resolver o vínculo do vendedor antes de chamar o domínio. Na entrada por grupo, conferir instância, grupo e remetente e descartar conteúdo que esteja fora do fluxo autorizado antes da persistência.
 
