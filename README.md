@@ -13,7 +13,7 @@ A infraestrutura de `FU-01` está implementada e validada localmente. A VM exist
 | [Especificações do MVP](docs/specs/README.md) | Requisitos e critérios de aceite dos dez módulos. |
 | [Arquitetura](docs/arquitetura.md) | Responsabilidades dos serviços e limites de acesso. |
 | [Modelo de dados](docs/modelo-de-dados.md) | Entidades, vínculos e estados no PostgreSQL. |
-| [Contratos de integração](docs/contratos.md) | Interfaces da página de conexão, do webhook e do n8n. |
+| [Contratos de integração](docs/contratos.md) | Interfaces da página de conexão, do webhook e da tarefa agendada no Coolify. |
 
 ## Estrutura do repositório
 
@@ -22,5 +22,4 @@ A infraestrutura de `FU-01` está implementada e validada localmente. A VM exist
 | [backend/](backend/README.md) | FastAPI, regras de negócio, migrações e testes de backend. |
 | [frontend/](frontend/README.md) | Página de conexão em Next.js, React e TypeScript na Vercel. |
 | [infra/](infra/README.md) | Docker Compose para o Coolify, Cloudflare Tunnel, backup e restauração. |
-| [n8n/](n8n/README.md) | Workflows versionados de agendamento e operação. |
 | [docs/](docs/specs/README.md) | Especificações, contratos e decisões de projeto. |

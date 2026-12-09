@@ -15,7 +15,7 @@ Módulo 10 · Tarefa `FU-09` e critérios transversais
 | Sessão desconectada | Estado atualizado por vendedor e visibilidade para reconexão. |
 | Falha de envio ou resultado incerto | Identificador da tentativa, motivo sanitizado, estado e ação operacional. |
 | Falha no processamento de contato | Identificador do evento e motivo de rejeição sem o conteúdo do contato. |
-| Falha ou ausência prolongada de execução do n8n | Sinal de execução com horário, resultado e alerta. |
+| Falha ou ausência prolongada da tarefa agendada | Histórico de execução no Coolify com horário, resultado e alerta. |
 | PostgreSQL ou Evolution indisponível | Verificação de saúde, falhas registradas e alerta acionável. |
 
 ## Critérios de aceite

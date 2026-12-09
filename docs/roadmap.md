@@ -2,7 +2,9 @@
 
 Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas menores que mantenham os contratos testáveis. A criação e o vínculo do vendedor no backend começam em `FU-02`, e `FU-03` completa as regras de ciclo de vida e o isolamento dos dados.
 
-`FU-01` está implementada e validada localmente. Os seis serviços locais passaram nas verificações de saúde. Os testes confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração dos três bancos em outro projeto Docker. A homologação no Coolify, a ativação e verificação do Cloudflare Tunnel e a medição de recursos na VM seguem pendentes. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
+`FU-01` está implantada no Coolify do servidor local. A rotina de backup diário está configurada para 03h no horário de Brasília. A stack do projeto contém FastAPI, PostgreSQL, Evolution API, Redis e Nginx.
+
+Os testes de desenvolvimento confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração em outro projeto Docker. Na homologação do servidor local, seguem pendentes a verificação após reinício do host, a ativação do Cloudflare Tunnel e a medição sob carga representativa. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
 
 | ID | Entrega | Depende de | Aceite |
 | --- | --- | --- | --- |
@@ -11,7 +13,7 @@ Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas men
 | `FU-03` | Completar vínculo e ciclo de vida de vendedores, migrações de propriedade dos registros e verificações de isolamento. | `FU-02` | [VEN-01 e VEN-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
 | `FU-04` | Provisionar grupo, registrar o vínculo e enviar instruções após a conexão. Validar o escopo de eventos autorizados. | `FU-03`, `VAL-01` e evidências de autoria da `VAL-02` | [GRP-01 e GRP-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
 | `FU-05` | Normalizar cartões encaminhados, deduplicar o cadastro e gravar o agendamento inicial junto ao contato. | `FU-04`, `VAL-02` | [CT-01 e CT-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
-| `FU-06` | Criar consulta e reserva de vencidos no backend e workflow periódico no n8n. Exercitar a execução com adaptador simulado. | `FU-05` | [AGE-01 e AGE-02](specs/04-agendamento-envio.md#critérios-de-aceite) |
+| `FU-06` | Criar consulta e reserva de vencidos no backend e configurar a tarefa periódica no Coolify. Exercitar a execução com adaptador simulado. | `FU-05` | [AGE-01 e AGE-02](specs/04-agendamento-envio.md#critérios-de-aceite) |
 | `FU-07` | Integrar envio, modelo inicial, registro administrativo mínimo de consentimento, histórico e política de retentativa e conciliação. | `FU-06` | [ENV-01 a ENV-03](specs/04-agendamento-envio.md#critérios-de-aceite) |
 | `FU-08` | Implementar os comandos do grupo e completar as operações administrativas privadas. | `FU-07` | [CMD-01, CMD-02 e ADM-01](specs/05-comandos-administracao.md#critérios-de-aceite) |
 | `FU-09` | Instrumentar alertas e validar acesso, falhas, reinício e restauração. Medir recursos na VM com Coolify. | `FU-08`, `VAL-04` | [SEG-01 e OPS-01 a OPS-03](specs/06-seguranca-operacao.md#critérios-de-aceite), [INF-04](specs/01-infraestrutura.md#critérios-de-aceite) |

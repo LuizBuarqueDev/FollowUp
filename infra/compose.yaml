@@ -22,7 +22,6 @@ services:
       POSTGRES_DB: postgres
       FOLLOWUP_DB_PASSWORD: ${FOLLOWUP_DB_PASSWORD:?Set FOLLOWUP_DB_PASSWORD}
       EVOLUTION_DB_PASSWORD: ${EVOLUTION_DB_PASSWORD:?Set EVOLUTION_DB_PASSWORD}
-      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - postgres_backups:/backups
@@ -56,30 +55,6 @@ services:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/internal/health', timeout=5).close()"]
     mem_limit: 192m
-
-  n8n:
-    <<: *service
-    image: docker.n8n.io/n8nio/n8n:3.5.4
-    environment:
-      DB_TYPE: postgresdb
-      DB_POSTGRESDB_HOST: postgres
-      DB_POSTGRESDB_DATABASE: n8n
-      DB_POSTGRESDB_USER: n8n_app
-      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
-      N8N_DIAGNOSTICS_ENABLED: "false"
-      GENERIC_TIMEZONE: ${FOLLOWUP_TIMEZONE:-America/Sao_Paulo}
-      TZ: ${FOLLOWUP_TIMEZONE:-America/Sao_Paulo}
-    volumes:
-      - n8n_data:/home/node/.n8n
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      <<: *healthcheck
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness', {signal: AbortSignal.timeout(5000)}).then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
-      start_period: 90s
-    mem_limit: 1024m
 
   evolution:
     <<: *service
@@ -143,5 +118,4 @@ networks:
 volumes:
   postgres_data:
   postgres_backups:
-  n8n_data:
   evolution_instances:

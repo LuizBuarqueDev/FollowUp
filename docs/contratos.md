@@ -35,13 +35,13 @@ O adaptador verifica a origem e o envelope, resolve o identificador da instânci
 
 Eventos com efeito durável usam chave de deduplicação estável dentro da instância, definida por tipo com base no identificador ou na semântica observada na versão adotada. O processamento do cadastro e dos comandos grava a chave e a alteração no mesmo commit. A criação de grupo e as respostas do bot exigem intenções identificáveis separadas da transação de entrada. A ingestão descarta mensagens privadas sem registrar o conteúdo ou disparar fluxos.
 
-## Processamento periódico pelo n8n
+## Processamento periódico pelo Coolify
 
 | Rota privada | Credencial | Resposta |
 | --- | --- | --- |
-| `POST /internal/v1/followups/process` | Token de serviço próprio do n8n no cabeçalho `Authorization`. | `200` com contadores do lote, `401` ou `403` para acesso recusado e `503` quando o backend não puder processar ou registrar o lote com segurança. |
+| `POST /internal/v1/followups/process` | Token de serviço no cabeçalho `Authorization`, fornecido ao container do backend pela variável `FOLLOWUP_SCHEDULER_TOKEN`. | `200` com contadores do lote, `401` ou `403` para acesso recusado e `503` quando o backend não puder processar ou registrar o lote com segurança. |
 
-A chamada não tem corpo. O backend determina o limite do lote e o timeout com base no ambiente. O processamento procura itens vencidos e elegíveis para tentativa, reserva-os e aplica as regras de envio. O n8n registra o resultado e chama novamente no ciclo seguinte, inclusive quando houver mais trabalho pendente. Se houver timeout no n8n, a chamada seguinte respeita as reservas e tentativas já gravadas.
+A chamada não tem corpo. Em `FU-06`, a tarefa programada executará `python -m app.run_followups` no container `backend`. O comando chamará a rota em `http://127.0.0.1:8000`, registrará os contadores e retornará erro se a chamada falhar. O FastAPI limita o lote, reserva os itens vencidos e aplica as regras de envio. O próximo ciclo respeita as reservas e tentativas já gravadas, inclusive após um timeout.
 
 ```json
 {

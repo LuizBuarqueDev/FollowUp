@@ -20,7 +20,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 
 - Usar chaves estrangeiras e, nas relações que incluem `seller_id`, garantir correspondência com o titular do registro pai. Uma inserção cruzada de cliente, instância, grupo ou acompanhamento deve falhar mesmo com identificadores válidos.
 - Preservar o histórico ao desativar ou arquivar vendedores e ao remover acompanhamentos. Manter registrado qual modelo e instância foram usados em cada envio confirmado, ainda que a configuração mude depois.
-- Indexar os campos de estado e datas usados para buscar trabalho vencido. Reservar itens e registrar mudanças de estado de forma atômica, inclusive quando dois ciclos do n8n estiverem ativos.
+- Indexar os campos de estado e datas usados para buscar trabalho vencido. Reservar itens e registrar mudanças de estado de forma atômica, inclusive quando dois ciclos estiverem ativos.
 
 ## Estados do acompanhamento
 

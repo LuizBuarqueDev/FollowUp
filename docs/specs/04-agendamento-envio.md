@@ -5,7 +5,7 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 ## Agendamento
 
 - Criar um agendamento por novo cliente. Calcular o vencimento a partir da data de inclusão e do prazo global, que começa em 14 dias corridos. Armazenar instantes em UTC e tratar cada dia de prazo como 24 horas no MVP. Alterações globais afetam novos cadastros. Alterações individuais seguem a [especificação de comandos](05-comandos-administracao.md).
-- O PostgreSQL guarda o vencimento (`due_at`) e o instante da próxima retentativa (`next_attempt_at`), quando aplicável. O n8n dispara o processamento periódico em lotes pelo [contrato interno](../contratos.md#processamento-periódico-pelo-n8n).
+- O PostgreSQL guarda o vencimento (`due_at`) e o instante da próxima retentativa (`next_attempt_at`), quando aplicável. Uma tarefa agendada do Coolify aciona o processamento em lotes pelo [contrato interno](../contratos.md#processamento-periódico-pelo-coolify).
 - A reserva de um item é atômica, com prazo de expiração para recuperação. Apenas o processamento que ainda detém a reserva pode registrar a tentativa de envio. A reserva expirada pode voltar à fila se a tentativa externa ainda não tiver sido registrada.
 
 ## Envio
@@ -28,7 +28,7 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 
 | ID | Verificação |
 | --- | --- |
-| AGE-01 | Criar agendamento com prazo curto em teste e confirmar que o n8n aciona o processamento na primeira consulta após o vencimento. Reiniciar antes do vencimento e confirmar que o mesmo item é retomado. |
+| AGE-01 | Criar agendamento com prazo curto em teste e confirmar que o Coolify aciona o processamento no primeiro ciclo após o vencimento. Reiniciar antes do vencimento e confirmar que o mesmo item é retomado. |
 | AGE-02 | Disparar dois ciclos concorrentes para o mesmo item e confirmar uma única reserva válida. Expirar uma reserva sem tentativa aberta e verificar a retomada. |
 | ENV-01 | Realizar envio elegível pela conta vinculada e registrar o aceite do provedor. Repetir a consulta e observar um único envio. Confirmar o recebimento com uma conta de teste no piloto. |
 | ENV-02 | Testar envio vencido com sessão desconectada, vendedor desativado, consentimento pendente e consentimento revogado. Confirmar zero chamadas externas nesses cenários e retentativa apenas quando elegível. |
