@@ -23,9 +23,14 @@ A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. Nesta etapa,
 
 ## Conectar o Cloudflare Tunnel
 
-1. Após o deploy da stack, identifique na VM o nome Docker da rede `edge` do FollowUp. `docker network ls --filter label=com.docker.compose.network=edge` lista redes Compose com esse nome lógico. Se houver mais de uma, confira a rede ligada ao container `ingress` do FollowUp.
-2. Para usar o [Compose do conector](compose.tunnel.yaml) em uma aplicação separada no mesmo Coolify, configure `/infra` em **Base Directory** e `/compose.tunnel.yaml` em **Docker Compose Location**. Preencha `CLOUDFLARE_TUNNEL_TOKEN` com o token do túnel e `FOLLOWUP_TUNNEL_NETWORK` com o nome Docker encontrado. Se já tiver um conector, basta dar a ele acesso a essa rede e manter sua saída para a internet.
-3. No Cloudflare, configure o hostname público da API com origem `http://followup-ingress:8080`. Depois de confirmar a conexão do túnel, verifique pelo hostname público que as rotas internas retornam `404` e que `PUT /v1/connection` retorna `405`. Valide a conexão completa com a Vercel quando `FU-02` estiver disponível. [Rotas públicas do Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/concepts/routing/).
+O `cloudflared` roda no servidor local, no mesmo destino Docker que hospeda a stack do FollowUp. O painel Coolify pode estar em outra máquina. O conector inicia uma conexão de saída com a Cloudflare na porta `7844` TCP ou UDP. O hostname da API recebe as requisições pela Cloudflare e o conector as entrega ao proxy pela rede Docker `edge`. [Conectividade do Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/configuration/#firewall-rules).
+
+1. Após o deploy da stack, identifique no servidor local o nome Docker da rede `edge` do FollowUp. `docker network ls --filter label=com.docker.compose.network=edge` lista redes Compose com esse nome lógico. Se houver mais de uma, confira a rede ligada ao container `ingress` do FollowUp.
+2. Para usar o [Compose do conector](compose.tunnel.yaml) em outra aplicação do Coolify, selecione o mesmo destino da stack. Configure `/infra` em **Base Directory** e `/compose.tunnel.yaml` em **Docker Compose Location**. Preencha `CLOUDFLARE_TUNNEL_TOKEN` com o token do túnel e `FOLLOWUP_TUNNEL_NETWORK` com o nome Docker encontrado. Se já tiver um conector nesse destino, conecte-o à rede `edge` e preserve sua saída para a internet.
+3. No Cloudflare, crie uma rota pública para o hostname da API, por exemplo `api.seudominio.com`, com origem `http://followup-ingress:8080`. A rota associa o hostname ao túnel por DNS. Se o hostname atual aponta para a VPS, valide primeiro com um subdomínio livre e depois migre o registro antigo. [Rotas públicas](https://developers.cloudflare.com/tunnel/concepts/routing/) · [Conflitos de DNS](https://developers.cloudflare.com/cloudflare-one/troubleshooting/tunnel/).
+4. Teste de fora da rede local. O hostname público deve retornar `404` nas rotas internas e `405` para `PUT /v1/connection`. Valide a conexão completa com a Vercel quando `FU-02` estiver disponível. Após a validação, retire só o encaminhamento do FollowUp na VPS. O WireGuard pode continuar atendendo ao acesso administrativo e a outros serviços.
+
+Se o servidor local usa a VPS como rota padrão de saída pelo WireGuard, a conexão do `cloudflared` ainda pode passar pela VPS. Para retirar também essa dependência, confirme que o conector alcança a Cloudflare pela conexão de internet do servidor local antes de desligar a VPS ou o túnel WireGuard.
 
 ## Backup e restauração
 

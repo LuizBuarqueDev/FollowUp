@@ -4,21 +4,22 @@ O FastAPI é responsável pelas regras de negócio. O PostgreSQL mantém o estad
 
 ```mermaid
 flowchart LR
-    Vendedor -->|abre link individual| Vercel[Next.js na Vercel]
-    Vercel -->|HTTPS com credencial temporária| Tunnel[Cloudflare Tunnel]
-    Tunnel -->|origem privada| Ingresso[Proxy de entrada]
-    subgraph VM[VM com Coolify]
+    Vendedor[Navegador do vendedor] -->|carrega a página| Vercel[Next.js na Vercel]
+    Vendedor -->|HTTPS com credencial temporária| Tunnel[Cloudflare Tunnel]
+    subgraph Host[Servidor local gerenciado pelo Coolify]
+        Connector[cloudflared] -->|rede Docker edge| Ingresso[Proxy de entrada]
         Ingresso -->|somente conexão| API[FastAPI]
         API --> DB[(PostgreSQL)]
         API -->|instância, QR, grupo e envio| Evolution[Evolution API]
         Evolution -->|webhook privado| API
         N8N[n8n] -->|aciona processamento periódico| API
     end
+    Tunnel -->|requisição pelo túnel estabelecido| Connector
     Evolution <-->|sessões dos vendedores| WhatsApp
     Operacao[Operação administrativa] -->|acesso privado| API
 ```
 
-No diagrama, a chamada à API parte da página executada no navegador e passa pelo Tunnel. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
+O navegador carrega a página na Vercel e chama o hostname da API na Cloudflare. O conector abre o túnel a partir do servidor local, e a Cloudflare usa essa conexão para entregar as requisições ao FollowUp. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
 
 | Componente | Limite de responsabilidade |
 | --- | --- |
