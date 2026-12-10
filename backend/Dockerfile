@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --system --no-create-home followup
 
 COPY app/ ./app/
+COPY migrations/ ./migrations/
 
 USER followup
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-ec", "python -m app.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

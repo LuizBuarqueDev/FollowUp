@@ -48,8 +48,13 @@ services:
       PGDATABASE: followup
       PGUSER: followup_app
       PGPASSWORD: ${FOLLOWUP_DB_PASSWORD:?Set FOLLOWUP_DB_PASSWORD}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:?Set EVOLUTION_API_KEY}
+      FOLLOWUP_FRONTEND_ORIGIN: ${FOLLOWUP_FRONTEND_ORIGIN:-}
+    networks: [default, cache]
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
@@ -79,6 +84,7 @@ services:
       CACHE_REDIS_PREFIX_KEY: followup
       CACHE_REDIS_SAVE_INSTANCES: "false"
       CACHE_LOCAL_ENABLED: "false"
+      LOG_LEVEL: ERROR,WARN
       TELEMETRY: "false"
     volumes:
       - evolution_instances:/evolution/instances

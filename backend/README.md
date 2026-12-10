@@ -2,10 +2,25 @@
 
 Serviço FastAPI responsável pela autorização, integração com o Evolution, processamento de eventos, regras de acompanhamento e registro de envios.
 
-| Caminho a criar na etapa correspondente | Responsabilidade |
+| Caminho | Responsabilidade |
 | --- | --- |
 | `app/` | API, casos de uso, persistência e adaptador do Evolution. |
 | `migrations/` | Migrações versionadas do PostgreSQL. |
-| `tests/` | Testes das regras de negócio e das integrações. Fixtures sanitizadas do provedor ficam em `tests/fixtures/evolution/`. |
+| `tests/` | Diretório previsto para testes das regras de negócio e fixtures sanitizadas. |
 
 Em `FU-01`, `GET /health` e `HEAD /health` confirmam que o FastAPI responde pelo domínio público. Na rede privada, o Compose usa `GET /internal/health` para consultar o PostgreSQL com o usuário da aplicação. Essa rota retorna `503` se o banco estiver indisponível. Suba o serviço pelo [Docker Compose](../infra/README.md#executar-localmente) e consulte o [contrato das rotas de saúde](../docs/contratos.md#saúde-da-aplicação).
+
+## Cadastro e conexão em FU-02
+
+Configure `FOLLOWUP_FRONTEND_ORIGIN` no backend com a origem do frontend, por exemplo `https://followup-exemplo.vercel.app`. A mesma origem determina os links emitidos e a permissão de CORS. A configuração local usa `http://localhost:3000`.
+
+No terminal privado do container `backend`, cadastre um vendedor e emita um link para o ID retornado.
+
+```sh
+python -m app.sellers create --name "Vendedor de teste"
+python -m app.sellers issue-link <ID_DO_VENDEDOR> --ttl-minutes 30
+```
+
+O link é exibido no terminal para envio privado ao destinatário. A emissão de um novo link revoga os anteriores ainda válidos daquele vendedor. A aplicação guarda o hash e a validade da credencial no PostgreSQL.
+
+O container aplica as migrações pendentes em ordem antes de iniciar o FastAPI. As migrações registradas em `schema_migrations` são preservadas nos backups do banco da aplicação. Confira o [contrato público de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
