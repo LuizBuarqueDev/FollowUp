@@ -8,6 +8,10 @@ from app.config import frontend_origin
 from app.database import connect
 
 
+class SellerUnavailable(ValueError):
+    pass
+
+
 def token_hash(token: str) -> bytes:
     return hashlib.sha256(token.encode("ascii")).digest()
 
@@ -23,6 +27,14 @@ def create_seller(name: str) -> UUID:
     return seller_id
 
 
+def revoke_links(connection, seller_id: UUID) -> None:
+    connection.execute(
+        "UPDATE connection_tokens SET revoked_at = clock_timestamp() "
+        "WHERE seller_id = %s AND revoked_at IS NULL AND expires_at > clock_timestamp()",
+        (seller_id,),
+    )
+
+
 def issue_link(seller_id: UUID, ttl_minutes: int) -> str:
     if not 1 <= ttl_minutes <= 1440:
         raise ValueError("Link lifetime must be between 1 and 1440 minutes")
@@ -36,13 +48,9 @@ def issue_link(seller_id: UUID, ttl_minutes: int) -> str:
             "SELECT status FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)
         ).fetchone()
         if not seller or seller[0] != "active":
-            raise ValueError("Seller is missing or inactive")
+            raise SellerUnavailable("Seller is missing or inactive")
 
-        connection.execute(
-            "UPDATE connection_tokens SET revoked_at = clock_timestamp() "
-            "WHERE seller_id = %s AND revoked_at IS NULL AND expires_at > clock_timestamp()",
-            (seller_id,),
-        )
+        revoke_links(connection, seller_id)
         connection.execute(
             "INSERT INTO connection_tokens (token_hash, seller_id, expires_at) "
             "VALUES (%s, %s, clock_timestamp() + make_interval(mins => %s))",

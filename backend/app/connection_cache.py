@@ -23,6 +23,10 @@ def cache() -> Redis:
 
 
 def limit_requests(seller_id: UUID) -> bool:
+    return allow_request(f"followup:connection:limit:{seller_id}", RATE_LIMIT, RATE_WINDOW_SECONDS)
+
+
+def allow_request(key: str, max_requests: int, window_seconds: int) -> bool:
     count = cache().eval(
         """
         local count = redis.call('INCR', KEYS[1])
@@ -30,10 +34,10 @@ def limit_requests(seller_id: UUID) -> bool:
         return count
         """,
         1,
-        f"followup:connection:limit:{seller_id}",
-        RATE_WINDOW_SECONDS,
+        key,
+        window_seconds,
     )
-    return count <= RATE_LIMIT
+    return count <= max_requests
 
 
 def current_qr(key: str) -> dict[str, str] | None:
