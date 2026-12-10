@@ -21,5 +21,5 @@ A infraestrutura de `FU-01` está implementada e validada localmente. A VM exist
 | --- | --- |
 | [backend/](backend/README.md) | FastAPI, regras de negócio, migrações e testes de backend. |
 | [frontend/](frontend/README.md) | Página de conexão em Next.js, React e TypeScript na Vercel. |
-| [infra/](infra/README.md) | Docker Compose para o Coolify, Cloudflare Tunnel, backup e restauração. |
+| [infra/](infra/README.md) | Docker Compose para o Coolify, entrada via DuckDNS, VPS Oracle e WireGuard, backup e restauração. |
 | [docs/](docs/specs/README.md) | Especificações, contratos e decisões de projeto. |

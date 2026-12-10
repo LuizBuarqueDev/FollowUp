@@ -5,21 +5,23 @@ O FastAPI é responsável pelas regras de negócio. O PostgreSQL mantém o estad
 ```mermaid
 flowchart LR
     Vendedor[Navegador do vendedor] -->|carrega a página| Vercel[Next.js na Vercel]
-    Vendedor -->|HTTPS com credencial temporária| Tunnel[Cloudflare Tunnel]
+    Vendedor -->|resolve o hostname da API| DNS[DuckDNS]
+    DNS -.->|IPv4 público| VPS[VPS Oracle]
+    Vendedor -->|HTTPS com credencial temporária| VPS
     subgraph Host[Servidor local gerenciado pelo Coolify]
-        Connector[cloudflared] -->|rede Docker edge| Ingresso[Proxy de entrada]
-        Ingresso -->|somente conexão| API[FastAPI]
+        Proxy[Proxy do Coolify] -->|hostname da API, porta interna 8080| Ingresso[Nginx]
+        Ingresso -->|conexão e saúde pública| API[FastAPI]
         API --> DB[(PostgreSQL)]
         API -->|instância, QR, grupo e envio| Evolution[Evolution API]
         Evolution -->|webhook privado| API
         Scheduler[Tarefa agendada do Coolify] -->|chama a API interna| API
     end
-    Tunnel -->|requisição pelo túnel estabelecido| Connector
+    VPS -->|tráfego web pelo WireGuard| Proxy
     Evolution <-->|sessões dos vendedores| WhatsApp
     Operacao[Operação administrativa] -->|acesso privado| API
 ```
 
-O navegador carrega a página na Vercel e chama o hostname da API na Cloudflare. O conector abre o túnel a partir do servidor local, e a Cloudflare usa essa conexão para entregar as requisições ao FollowUp. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
+O navegador carrega a página na Vercel e usa o hostname DuckDNS da API. O DuckDNS aponta para o IPv4 público da VPS Oracle, que encaminha o tráfego web pelo WireGuard ao proxy do Coolify. O proxy seleciona o Nginx do FollowUp pelo hostname. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
 
 | Componente | Limite de responsabilidade |
 | --- | --- |
@@ -28,12 +30,13 @@ O navegador carrega a página na Vercel e chama o hostname da API na Cloudflare.
 | PostgreSQL | Vínculos por vendedor, deduplicação de eventos, registro de consentimento e estado dos agendamentos e tentativas. |
 | Evolution API | Criação e consulta de instâncias, QR Code, eventos do WhatsApp, operações de grupo e envio. O FastAPI isola suas particularidades em um adaptador. |
 | Redis | Dependência opcional conforme os requisitos da versão e da configuração escolhidas. |
-| Coolify | Implanta a stack a partir do Docker Compose e executa tarefas agendadas dentro dos containers do projeto. |
-| Cloudflare Tunnel e proxy de entrada | O Tunnel publica o hostname da API. O proxy aplica a lista de rotas e métodos públicos antes do FastAPI. |
+| Coolify | Implanta a stack, encaminha o hostname da API para o Nginx e executa tarefas agendadas dentro dos containers do projeto. |
+| DuckDNS, VPS Oracle e WireGuard | O DuckDNS resolve o hostname público. A VPS recebe as requisições e encaminha o tráfego web até o servidor local pelo WireGuard. |
+| Nginx | Aplica os limites de rota e método antes do FastAPI. |
 
 ## Limites de acesso
 
-- Encaminhar o hostname público do Tunnel ao proxy de entrada da stack. Liberar o caminho exato `/v1/connection` nos métodos `GET`, `POST` e `OPTIONS` para o preflight de CORS. Configurar a origem da Vercel explicitamente e manter a autenticação das operações `GET` e `POST` no FastAPI.
+- Associar o hostname público apenas ao serviço `ingress` no Coolify. O Nginx permite `GET` e `HEAD` no caminho exato `/health`. A conexão usa o caminho exato `/v1/connection` com `GET`, `POST` e `OPTIONS` para o preflight de CORS. Configurar a origem da Vercel explicitamente e manter a autenticação das operações de conexão no FastAPI.
 - Restringir webhook, processamento de acompanhamentos, saúde administrativa, ferramentas de documentação e operação à rede privada. Usar usuários e credenciais de banco restritos a cada serviço que precisar do PostgreSQL.
 - Resolver o vínculo do vendedor antes de chamar o domínio. Na entrada por grupo, conferir instância, grupo e remetente e descartar conteúdo que esteja fora do fluxo autorizado antes da persistência.
 

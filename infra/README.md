@@ -1,6 +1,6 @@
 # Infraestrutura
 
-O [Compose de implantação](compose.yaml) sobe FastAPI, PostgreSQL, Evolution API, Redis e Nginx. O FastAPI e o Evolution têm bancos e usuários separados. O Redis sustenta o cache do Evolution em rede dedicada, e a página do vendedor fica na Vercel. O conector do Cloudflare Tunnel tem um Compose separado e pode ser configurado depois que os serviços privados estiverem saudáveis. A [especificação de infraestrutura](../docs/specs/01-infraestrutura.md) reúne os critérios de aceite.
+O [Compose de implantação](compose.yaml) sobe FastAPI, PostgreSQL, Evolution API, Redis e Nginx. O FastAPI e o Evolution têm bancos e usuários separados. O Redis sustenta o cache do Evolution em rede dedicada, e a página do vendedor fica na Vercel. A API usa um hostname DuckDNS que chega ao Coolify pela VPS Oracle e pelo WireGuard. A [especificação de infraestrutura](../docs/specs/01-infraestrutura.md) reúne os critérios de aceite.
 
 ## Executar localmente
 
@@ -12,25 +12,32 @@ docker compose -p followup-local -f compose.yaml -f compose.local.yaml up --buil
 docker compose -p followup-local -f compose.yaml -f compose.local.yaml ps
 ```
 
-A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. Nesta etapa, `/v1/connection` é encaminhado e o FastAPI responde `404` até `FU-02`. As demais rotas retornam `404` no próprio Nginx. Um método fora de `GET`, `POST` e `OPTIONS` em `/v1/connection` retorna `405`.
+A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. `GET /health` retorna `200` quando o FastAPI está respondendo. `/v1/connection` aceita `GET`, `POST` e `OPTIONS` no Nginx e retorna `404` do FastAPI até `FU-02`. Caminhos fora da lista pública retornam `404` no Nginx.
 
 ## Implantar na VM com Coolify
 
 1. Registre a versão do Coolify, a arquitetura, os recursos disponíveis e o disco livre, incluindo folga para os volumes e backups. Meça CPU e memória com `docker stats --no-stream` e o espaço com `df -h` no host de destino.
 2. Crie uma aplicação **Docker Compose** a partir deste repositório. Configure `/infra` em **Base Directory** e `/compose.yaml` em **Docker Compose Location**. Confira o Compose processado, inclusive os contextos de build, a montagem dos volumes e os limites de memória. [Docker Compose no Coolify](https://coolify.io/docs/applications/builds/docker-compose).
-3. Configure as variáveis de `.env.example` no Coolify e deixe os domínios públicos da aplicação vazios. Faça o deploy e verifique a saúde dos cinco serviços.
+3. Configure as variáveis de `.env.example` no Coolify. Faça o deploy e verifique a saúde dos cinco serviços antes de associar o domínio público ao serviço `ingress`.
 4. Verifique os volumes após um redeploy e após o reinício da VM durante a homologação. Preserve os volumes ao recriar os containers. O PostgreSQL cria os usuários e bancos na primeira inicialização. Em uma falha durante essa primeira inicialização, corrija a causa e execute `/docker-entrypoint-initdb.d/10-followup.sh` no terminal privado do serviço `postgres` para completar o provisionamento. A rotação de uma senha existente requer atualizar o papel no PostgreSQL e sincronizar a variável correspondente.
 
-## Conectar o Cloudflare Tunnel
+## Publicar a API com DuckDNS, Oracle e WireGuard
 
-O `cloudflared` roda no servidor local, no mesmo destino Docker que hospeda a stack do FollowUp. O painel Coolify pode estar em outra máquina. O conector inicia uma conexão de saída com a Cloudflare na porta `7844` TCP ou UDP. O hostname da API recebe as requisições pela Cloudflare e o conector as entrega ao proxy pela rede Docker `edge`. [Conectividade do Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/configuration/#firewall-rules).
+1. Aponte o subdomínio DuckDNS da API para o IPv4 público da VPS Oracle. Se automatizar a atualização do endereço, configure-a para informar o IPv4 da VPS. [Especificação do DuckDNS](https://www.duckdns.org/spec.jsp).
+2. Reutilize o encaminhamento web da VPS para o proxy do Coolify no servidor local via WireGuard. Confira se as regras da Oracle e do firewall permitem as portas web do encaminhamento. Mantenha o painel, o banco e as portas dos containers no acesso privado. [Rede e segurança na Oracle Cloud](https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/waystosecure.htm).
+3. Em **Domains**, associe o subdomínio ao serviço `ingress` e selecione a porta interna `8080`, com o caminho vazio. Se a VPS repassa o tráfego TCP das portas `80` e `443` ao Coolify, configure o domínio com HTTPS no Coolify para que seu proxy emita o certificado. Se a VPS já termina o HTTPS e repassa HTTP pelo WireGuard, configure a rota correspondente como HTTP no Coolify, preserve o cabeçalho `Host` no proxy da VPS e evite redirecionar o trecho interno novamente para HTTPS. [Domínios e HTTPS no Coolify](https://coolify.io/docs/core/networking/domains#route-to-a-port-or-path).
+4. Aplique a rota e teste de uma rede externa. O nome deve resolver para o IPv4 público da VPS, e o certificado deve ser válido para o hostname DuckDNS. Use a URL pública em HTTPS na Vercel e valide o fluxo completo quando `FU-02` estiver disponível.
 
-1. Após o deploy da stack, identifique no servidor local o nome Docker da rede `edge` do FollowUp. `docker network ls --filter label=com.docker.compose.network=edge` lista redes Compose com esse nome lógico. Se houver mais de uma, confira a rede ligada ao container `ingress` do FollowUp.
-2. Para usar o [Compose do conector](compose.tunnel.yaml) em outra aplicação do Coolify, selecione o mesmo destino da stack. Configure `/infra` em **Base Directory** e `/compose.tunnel.yaml` em **Docker Compose Location**. Preencha `CLOUDFLARE_TUNNEL_TOKEN` com o token do túnel e `FOLLOWUP_TUNNEL_NETWORK` com o nome Docker encontrado. Se já tiver um conector nesse destino, conecte-o à rede `edge` e preserve sua saída para a internet.
-3. No Cloudflare, crie uma rota pública para o hostname da API, por exemplo `api.seudominio.com`, com origem `http://followup-ingress:8080`. A rota associa o hostname ao túnel por DNS. Se o hostname atual aponta para a VPS, valide primeiro com um subdomínio livre e depois migre o registro antigo. [Rotas públicas](https://developers.cloudflare.com/tunnel/concepts/routing/) · [Conflitos de DNS](https://developers.cloudflare.com/cloudflare-one/troubleshooting/tunnel/).
-4. Teste de fora da rede local. O hostname público deve retornar `404` nas rotas internas e `405` para `PUT /v1/connection`. Valide a conexão completa com a Vercel quando `FU-02` estiver disponível. Após a validação, retire só o encaminhamento do FollowUp na VPS. O WireGuard pode continuar atendendo ao acesso administrativo e a outros serviços.
+Substitua `followup-exemplo.duckdns.org` pelo hostname cadastrado ao rodar os testes.
 
-Se o servidor local usa a VPS como rota padrão de saída pelo WireGuard, a conexão do `cloudflared` ainda pode passar pela VPS. Para retirar também essa dependência, confirme que o conector alcança a Cloudflare pela conexão de internet do servidor local antes de desligar a VPS ou o túnel WireGuard.
+```sh
+dig +short A followup-exemplo.duckdns.org
+curl -i https://followup-exemplo.duckdns.org/health
+curl -i -X PUT https://followup-exemplo.duckdns.org/v1/connection
+curl -i https://followup-exemplo.duckdns.org/internal/health
+```
+
+O teste espera `200` com `{"status":"ok"}` em `/health`, `405` para o `PUT` e `404` na rota de saúde interna.
 
 ## Backup e restauração
 

@@ -8,14 +8,14 @@ Módulo 1 · Tarefa `FU-01`
 - Versionar o Compose no repositório e configurar as credenciais reais no Coolify. Registrar antes da implantação a versão do Coolify, o sistema, a arquitetura, a CPU, a memória e o espaço disponível da VM.
 - Fixar as versões das imagens, documentar as dependências de cada serviço e configurar verificações de saúde, reinicialização automática e limites de memória aplicados pelo runtime.
 - Usar volumes para PostgreSQL e sessões do Evolution. Documentar a recuperação dos bancos e das sessões.
-- Manter o PostgreSQL, o Redis e o Evolution Manager acessíveis pela rede interna ou por acesso administrativo privado. Usar Cloudflare Tunnel para encaminhar somente o contrato público de conexão pelo proxy de entrada descrito na [arquitetura](../arquitetura.md).
+- Manter o PostgreSQL, o Redis, o Evolution Manager e o painel Coolify acessíveis pela rede interna ou por acesso administrativo privado. O hostname DuckDNS aponta para a VPS Oracle, que encaminha o tráfego web pelo WireGuard até o Coolify. O domínio público da API deve atingir apenas o proxy de entrada descrito na [arquitetura](../arquitetura.md).
 - Programar backup do PostgreSQL. O procedimento de restauração deve usar um destino separado, verificar o conteúdo recuperado e explicar como restaurar as dependências persistentes dos demais serviços.
 
 ## Critérios de aceite
 
 | ID | Verificação |
 | --- | --- |
-| INF-01 | Subir a stack no Coolify, validar as verificações de saúde e conferir que portas administrativas estão inacessíveis pela internet. |
+| INF-01 | Subir a stack no Coolify, confirmar os serviços saudáveis e testar de fora da rede local a resolução do hostname DuckDNS, o certificado HTTPS, a resposta `200` de `GET /health` e o bloqueio de rotas e portas administrativas. |
 | INF-02 | Realizar um redeploy pelo Coolify e confirmar a preservação dos volumes. Na homologação, reiniciar a VM e verificar que os containers voltam sem intervenção e que os registros de teste continuam disponíveis. |
 | INF-03 | Gerar um backup com dados fictícios, restaurá-lo em ambiente separado e validar os registros recuperados. |
 | INF-04 | Registrar limites aplicados e CPU, RAM e disco observados na VM com Coolify em repouso e sob carga representativa. |

@@ -4,7 +4,9 @@ Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas men
 
 `FU-01` está implantada no Coolify do servidor local. A rotina de backup diário está configurada para 03h no horário de Brasília. A stack do projeto contém FastAPI, PostgreSQL, Evolution API, Redis e Nginx.
 
-Os testes de desenvolvimento confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração em outro projeto Docker. Na homologação do servidor local, seguem pendentes a verificação após reinício do host, a ativação do Cloudflare Tunnel e a medição sob carga representativa. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
+Os testes de desenvolvimento confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração em outro projeto Docker. A rota DuckDNS → VPS Oracle → WireGuard → Coolify foi validada por HTTPS com certificado confiável, retorno `405` em `HEAD /v1/connection` e bloqueio de `/internal/health` com `404`. Na homologação, seguem pendentes a verificação após reinício do servidor local, a persistência das regras de encaminhamento após reinício da VPS e a medição sob carga representativa. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
+
+Na validação local da nova rota pública `/health`, `GET` e `HEAD` retornaram `200` pelo Nginx. Com o PostgreSQL parado, o `GET /health` continuou respondendo `200`, e a checagem privada retornou `503`. A verificação da nova rota no domínio DuckDNS fica para a próxima implantação.
 
 | ID | Entrega | Depende de | Aceite |
 | --- | --- | --- | --- |

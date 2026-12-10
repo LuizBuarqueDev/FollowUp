@@ -1,10 +1,16 @@
 import logging
 
 import psycopg
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 
 app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None)
 logger = logging.getLogger(__name__)
+
+
+@app.api_route("/health", methods=["GET", "HEAD"])
+def liveness(response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
+    return {"status": "ok"}
 
 
 @app.get("/internal/health")

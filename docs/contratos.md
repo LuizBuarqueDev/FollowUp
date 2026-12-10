@@ -2,6 +2,16 @@
 
 Contratos iniciais do FollowUp. Os nomes abaixo pertencem à aplicação. A versão fixa do Evolution e seus payloads externos são selecionados e verificados nas [validações do roteiro](roadmap.md#validações-externas).
 
+## Saúde da aplicação
+
+| Método e rota | Acesso | Resultado |
+| --- | --- | --- |
+| `GET /health` | Público | `200` com `{"status":"ok"}` e `Cache-Control: no-store` quando o FastAPI está respondendo. |
+| `HEAD /health` | Público | Mesmo status e cabeçalhos do `GET`, sem corpo. |
+| `GET /internal/health` | Rede privada | `200` quando o FastAPI consegue consultar o PostgreSQL ou `503` se a consulta falhar. |
+
+A verificação pública indica a disponibilidade do processo FastAPI. A prontidão do banco é verificada pela rota interna.
+
 ## Conexão com o WhatsApp
 
 | Método e rota | Resultado |
