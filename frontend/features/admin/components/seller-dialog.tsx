@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -83,31 +84,33 @@ export function SellerDialog({ selection, onClose, onSuccess }: {
 
   return (
     <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth="xs"
-      aria-labelledby="seller-dialog-title" slotProps={{ paper: { component: "form", onSubmit: submit } }}>
-      <DialogTitle id="seller-dialog-title">{link ? "Link de conexão" : text.title}</DialogTitle>
-      <DialogContent>
-        <DialogContentText sx={{ mb: selection.kind === "create" || link || error ? 2 : 0 }}>
-          {link ? "Compartilhe este link em particular com o vendedor." : description(selection)}
-        </DialogContentText>
-        {selection.kind === "create" && (
-          <TextField name="name" label="Nome do vendedor" required autoFocus fullWidth autoComplete="off"
-            slotProps={{ htmlInput: { maxLength: 120 } }} />
-        )}
-        {link && (
-          <TextField label="Link temporário" value={link} fullWidth
-            slotProps={{ input: { readOnly: true } }} onFocus={(event) => event.target.select()} />
-        )}
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button type="button" onClick={onClose} disabled={pending}>{link ? "Fechar" : "Cancelar"}</Button>
-        {link ? (
-          <Button type="button" variant="contained" onClick={copyLink}>{copied ? "Link copiado" : "Copiar link"}</Button>
-        ) : (
-          <Button type="submit" variant="contained" loading={pending}
-            color={selection.kind === "archive" ? "error" : "primary"}>{text.button}</Button>
-        )}
-      </DialogActions>
+      aria-labelledby="seller-dialog-title">
+      <Box component="form" onSubmit={submit} sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+        <DialogTitle id="seller-dialog-title">{link ? "Link de conexão" : text.title}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: selection.kind === "create" || link || error ? 2 : 0 }}>
+            {link ? "Compartilhe este link em particular com o vendedor." : description(selection)}
+          </DialogContentText>
+          {selection.kind === "create" && (
+            <TextField name="name" label="Nome do vendedor" required autoFocus fullWidth autoComplete="off"
+              slotProps={{ htmlInput: { maxLength: 120 } }} />
+          )}
+          {link && (
+            <TextField label="Link temporário" value={link} fullWidth
+              slotProps={{ input: { readOnly: true } }} onFocus={(event) => event.target.select()} />
+          )}
+          {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button type="button" onClick={onClose} disabled={pending}>{link ? "Fechar" : "Cancelar"}</Button>
+          {link ? (
+            <Button type="button" variant="contained" onClick={copyLink}>{copied ? "Link copiado" : "Copiar link"}</Button>
+          ) : (
+            <Button type="submit" variant="contained" loading={pending}
+              color={selection.kind === "archive" ? "error" : "primary"}>{text.button}</Button>
+          )}
+        </DialogActions>
+      </Box>
     </Dialog>
   );
 }

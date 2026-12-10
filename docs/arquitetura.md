@@ -10,7 +10,7 @@ flowchart LR
     Vendedor -->|HTTPS com credencial temporária| VPS
     subgraph Host[Servidor local gerenciado pelo Coolify]
         Proxy[Proxy do Coolify] -->|hostname da API, porta interna 8080| Ingresso[Nginx]
-        Ingresso -->|conexão e saúde pública| API[FastAPI]
+        Ingresso -->|conexão, saúde e administração autenticada| API[FastAPI]
         API --> DB[(PostgreSQL)]
         API -->|instância, QR, grupo e envio| Evolution[Evolution API]
         Evolution -->|webhook privado| API
@@ -18,14 +18,15 @@ flowchart LR
     end
     VPS -->|tráfego web pelo WireGuard| Proxy
     Evolution <-->|sessões dos vendedores| WhatsApp
-    Operacao[Operação administrativa] -->|acesso privado| API
+    Operacao[Navegador do administrador] -->|cookie de sessão| Vercel
+    Vercel -->|HTTPS com chave de serviço e sessão| VPS
 ```
 
 O navegador carrega a página na Vercel e usa o hostname DuckDNS da API. O DuckDNS aponta para o IPv4 público da VPS Oracle, que encaminha o tráfego web pelo WireGuard ao proxy do Coolify. O proxy seleciona o Nginx do FollowUp pelo hostname. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
 
 | Componente | Limite de responsabilidade |
 | --- | --- |
-| Next.js | Conexão e reconexão do vendedor. A página recebe apenas estado e QR da sessão autorizada. |
+| Next.js | Página de conexão do vendedor e painel de administração. O servidor Next.js intermedeia as chamadas administrativas. |
 | FastAPI | Identidade, autorização, validação de eventos, configuração, operações administrativas, reserva e execução de envios. |
 | PostgreSQL | Vínculos por vendedor, deduplicação de eventos, registro de consentimento e estado dos agendamentos e tentativas. |
 | Evolution API | Criação e consulta de instâncias, QR Code, eventos do WhatsApp, operações de grupo e envio. O FastAPI isola suas particularidades em um adaptador. |
@@ -37,12 +38,12 @@ O navegador carrega a página na Vercel e usa o hostname DuckDNS da API. O DuckD
 ## Limites de acesso
 
 - Associar o hostname público apenas ao serviço `ingress` no Coolify. O Nginx permite `GET` e `HEAD` no caminho exato `/health`. A conexão usa o caminho exato `/v1/connection` com `GET`, `POST` e `OPTIONS` para o preflight de CORS. Configurar a origem da Vercel explicitamente e manter a autenticação das operações de conexão no FastAPI.
-- Restringir webhook, processamento de acompanhamentos, saúde administrativa, ferramentas de documentação e operação à rede privada. Usar usuários e credenciais de banco restritos a cada serviço que precisar do PostgreSQL.
+- O Nginx permite as rotas administrativas listadas no contrato, e o FastAPI exige a chave de serviço do Next.js e valida a sessão para cada operação protegida. Restringir webhook, processamento de acompanhamentos, saúde interna, ferramentas de documentação e criação de administradores à rede privada.
 - Resolver o vínculo do vendedor antes de chamar o domínio. Na entrada por grupo, conferir instância, grupo e remetente e descartar conteúdo que esteja fora do fluxo autorizado antes da persistência.
 
 ## Decisões para o MVP
 
-- A página usa link temporário emitido pela operação. O acesso administrativo é privado, com a forma de operação definida durante as primeiras entregas.
+- A página do vendedor usa link temporário emitido pela operação. O painel exige login de administrador, com senhas e sessões verificadas pelo FastAPI.
 - A tarefa agendada do Coolify chama o FastAPI no próprio container do backend. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
 - O desenvolvimento do domínio pode usar um adaptador simulado enquanto o ambiente do Evolution é validado. Os nomes e payloads brutos externos ficam encapsulados no adaptador da versão fixada.
 - A estratégia de produção com Evolution é avaliada no piloto. Caso a Plataforma do WhatsApp Business seja adotada, um envio fora da janela de 24 horas requer um modelo aprovado. [Política de Mensagens do WhatsApp Business](https://business.whatsapp.com/policy?lang=pt_BR).

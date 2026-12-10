@@ -48,7 +48,7 @@ export function SellerTable({ items, onSelect }: {
   if (items.length === 0) {
     return (
       <Box sx={{ borderTop: 1, borderColor: "divider", py: 7, px: 2, textAlign: "center" }}>
-        <Typography component="p" fontWeight={700}>Nenhuma conta nesta lista</Typography>
+        <Typography component="p" sx={{ fontWeight: 700 }}>Nenhuma conta nesta lista</Typography>
         <Typography color="text.secondary" variant="body2" sx={{ mt: 0.75 }}>Escolha outro filtro ou cadastre um vendedor.</Typography>
       </Box>
     );
@@ -73,7 +73,7 @@ export function SellerTable({ items, onSelect }: {
             {items.map((seller) => (
               <TableRow key={seller.id} hover>
                 <TableCell component="th" scope="row" sx={{ py: 1.5, overflowWrap: "anywhere" }}>
-                  <Typography variant="body2" fontWeight={650}>{seller.name}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 650 }}>{seller.name}</Typography>
                   {seller.phone_e164 && <Typography color="text.secondary" variant="caption">{seller.phone_e164}</Typography>}
                 </TableCell>
                 <TableCell>

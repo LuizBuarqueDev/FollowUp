@@ -4,6 +4,8 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 
 | Entidade | Campos e restrições principais |
 | --- | --- |
+| `admins` | `id`, `email` único normalizado, `password_hash` com Argon2id, `enabled` e `created_at`. |
+| `admin_sessions` | `token_hash` único, `admin_id` e `expires_at`. O logout remove o registro da sessão. |
 | `sellers` | `id`, `name`, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`), `created_at`. Um número vinculado só pode constar em um vendedor não arquivado. |
 | `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`. A sessão do provedor fica em armazenamento privado do Evolution. |
 | `connection_tokens` | `seller_id`, `token_hash` único, `expires_at`, `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
