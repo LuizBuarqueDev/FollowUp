@@ -1,16 +1,14 @@
-export type ConnectionMethod = "GET" | "POST";
+import {
+  connectionStatuses,
+  type Connection,
+  type ConnectionAction,
+  type ConnectionResult,
+} from "../connection-types";
 
-const statuses = ["idle", "awaiting_scan", "connected", "disconnected", "error"] as const;
-type ConnectionStatus = (typeof statuses)[number];
-
-export type Connection = {
-  status: ConnectionStatus;
-  qr: { image: string; expiresAt: number } | null;
+const methods: Record<ConnectionAction, "GET" | "POST"> = {
+  refresh: "GET",
+  connect: "POST",
 };
-
-export type ConnectionResult =
-  | { kind: "connection"; connection: Connection }
-  | { kind: "expired" | "disabled" | "rateLimited" | "unavailable" };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object";
@@ -34,7 +32,7 @@ function readQr(value: unknown): Connection["qr"] {
 }
 
 export async function requestConnection(
-  method: ConnectionMethod,
+  action: ConnectionAction,
   token: string,
   signal: AbortSignal,
 ): Promise<ConnectionResult> {
@@ -43,7 +41,7 @@ export async function requestConnection(
 
   const url = new URL("/v1/connection", baseUrl);
   const response = await fetch(url, {
-    method,
+    method: methods[action],
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
@@ -61,7 +59,7 @@ export async function requestConnection(
   const payload: unknown = await response.json();
   if (!isRecord(payload)) return { kind: "unavailable" };
 
-  const status = statuses.find((candidate) => candidate === payload.status);
+  const status = connectionStatuses.find((candidate) => candidate === payload.status);
   if (!status) return { kind: "unavailable" };
 
   const qr = status === "awaiting_scan" ? readQr(payload.qr_code) : null;

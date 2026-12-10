@@ -1,0 +1,38 @@
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 84px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+}
+
+.mark::after {
+  content: "";
+  width: 14px;
+  height: 11px;
+  border: 2px solid #fff;
+  border-radius: 6px 6px 6px 2px;
+}
+
+@media (max-width: 740px) {
+  .header {
+    min-height: 66px;
+  }
+}
