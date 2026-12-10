@@ -2,9 +2,23 @@ import logging
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import frontend_origin
+from app.connection_routes import router as connection_router
 
 app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None)
 logger = logging.getLogger(__name__)
+
+origin = frontend_origin()
+if origin:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[origin],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization"],
+    )
+app.include_router(connection_router)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])

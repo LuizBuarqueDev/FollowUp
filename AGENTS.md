@@ -8,6 +8,12 @@ Responda e documente em português do Brasil. Use nomes de código e de contrato
 2. Leia a [especificação do módulo](docs/specs/README.md) e consulte [arquitetura](docs/arquitetura.md), [dados](docs/modelo-de-dados.md) e [contratos](docs/contratos.md) conforme as interfaces afetadas.
 3. Distinga as regras do produto das decisões iniciais de implementação e das validações pendentes. Ao mudar um contrato ou comportamento, atualize o documento responsável e os consumidores afetados na mesma entrega.
 
+## Branches por feature
+
+- Trabalhe em uma branch por feature, criada a partir da `main` atualizada. Use o formato `feature/<id-do-roteiro>-<descricao>` em minúsculas, com hífens e descrição em inglês. Exemplo `feature/fu-02-whatsapp-connection`.
+- Antes de criar uma branch, confira a branch atual e as alterações locais. Reutilize a branch da tarefa quando ela já existir e preserve as alterações em andamento ao trocar de branch.
+- Entregue as alterações verificadas na branch da feature e informe seu nome na resposta. O responsável pelo repositório faz os commits e decide quando publicar e integrar a branch à `main`.
+
 ## Regras transversais
 
 - Resolva o vendedor no backend a partir da identidade autenticada ou da instância registrada. Em operações do grupo, confirme também o grupo vinculado e o remetente autorizado antes de consultar ou alterar dados.

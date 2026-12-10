@@ -22,13 +22,15 @@ Na validação local da rota pública `/health`, `GET` e `HEAD` retornaram `200`
 
 Em `FU-03` e `FU-04`, verifique antecipadamente o isolamento das entidades e fluxos já disponíveis. Complete os cenários de aceite que dependem de clientes e histórico assim que `FU-05` e `FU-07` disponibilizarem esses registros. As dependências do roteiro representam a ordem de integração das entregas. Provas com serviços simulados podem avançar enquanto o ambiente externo estiver pendente.
 
-Em `FU-02`, o frontend Next.js de conexão e reconexão está no diretório `frontend/`. O build de produção e a checagem de tipos passaram. No Chromium, uma API simulada confirmou a leitura e remoção do token do fragmento, a exibição e a renovação do QR Code, a confirmação de conexão, a reconexão, os estados HTTP `401`, `403`, `429` e `503` e a exibição em tela móvel. A conclusão de `FU-02` depende da emissão de links e da implementação de `/v1/connection` no FastAPI, seguida da homologação na Vercel com a origem autorizada em CORS e contas de teste do WhatsApp.
+Em `FU-02`, o frontend Next.js de conexão e reconexão está no diretório `frontend/`. O build de produção e a checagem de tipos passaram. No Chromium, uma API simulada confirmou a leitura e remoção do token do fragmento, a exibição e a renovação do QR Code, a confirmação de conexão, a reconexão, os estados HTTP `401`, `403`, `429` e `503` e a exibição em tela móvel.
 
 O deploy do commit `40491fe` falhou após a compilação com `STATIC_BUILD_NO_OUT_DIR`. O arquivo `frontend/vercel.json` define o preset Next.js e o diretório de saída padrão. O CLI da Vercel 68.9.0 gerou `.vercel/output` em Linux com essas definições, mesmo com um projeto simulado configurado com saída `public`. A publicação da correção na Vercel está pendente.
 
 A organização interna do frontend de `FU-02` separa a rota, os componentes compartilhados e os módulos de apresentação, sessão e API da conexão. CSS Modules mantêm os estilos próximos dos componentes. O build e a checagem de tipos passaram, o Chromium repetiu o fluxo com a API simulada e as capturas de referência de desktop e celular ficaram idênticas.
 
 O serviço de conexão concentra a credencial, os métodos HTTP e a validação da resposta do FastAPI. Os hooks cuidam do link temporário e da sessão. Após essa separação, o build e a checagem de tipos passaram, e os testes no Chromium com API simulada confirmaram também a rejeição de QR externo e de estado desconhecido, a retentativa de consulta e a retomada da conexão.
+
+O backend de `FU-02` implementa cadastro mínimo, emissão e revogação de links, migrações e `/v1/connection`. Em Docker local, PostgreSQL, Redis, FastAPI e Nginx com um Evolution simulado validaram autenticação, CORS, renovação de QR, chamadas simultâneas, recuperação após falha na criação, reconexão e isolamento de números entre dois vendedores. O Chromium também percorreu a página Next.js integrada a essa stack. No Evolution real v2.3.8, a criação de instância sem pareamento, a consulta de estado e os campos da lista de instâncias foram confirmados. A homologação de `CON-01` a `CON-04` depende da publicação no Coolify e na Vercel com CORS configurado e de duas contas de teste reais do WhatsApp.
 
 ## Validações externas
 

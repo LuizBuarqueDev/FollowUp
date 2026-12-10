@@ -12,13 +12,13 @@ docker compose -p followup-local -f compose.yaml -f compose.local.yaml up --buil
 docker compose -p followup-local -f compose.yaml -f compose.local.yaml ps
 ```
 
-A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. `GET /health` retorna `200` quando o FastAPI está respondendo. `/v1/connection` aceita `GET`, `POST` e `OPTIONS` no Nginx e retorna `404` do FastAPI até `FU-02`. Caminhos fora da lista pública retornam `404` no Nginx.
+A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. `GET /health` retorna `200` quando o FastAPI está respondendo. `/v1/connection` aceita `GET`, `POST` e `OPTIONS` no Nginx e requer o token temporário nas chamadas `GET` e `POST`. A origem do frontend local é `http://localhost:3000` por padrão. Caminhos fora da lista pública retornam `404` no Nginx.
 
 ## Implantar na VM com Coolify
 
 1. Registre a versão do Coolify, a arquitetura, os recursos disponíveis e o disco livre, incluindo folga para os volumes e backups. Meça CPU e memória com `docker stats --no-stream` e o espaço com `df -h` no host de destino.
 2. Crie uma aplicação **Docker Compose** a partir deste repositório. Configure `/infra` em **Base Directory** e `/compose.yaml` em **Docker Compose Location**. Confira o Compose processado, inclusive os contextos de build, a montagem dos volumes e os limites de memória. [Docker Compose no Coolify](https://coolify.io/docs/applications/builds/docker-compose).
-3. Configure as variáveis de `.env.example` no Coolify. Faça o deploy e verifique a saúde dos cinco serviços antes de associar o domínio público ao serviço `ingress`.
+3. Configure as variáveis de `.env.example` no Coolify. Em `FOLLOWUP_FRONTEND_ORIGIN`, informe a origem HTTPS do frontend na Vercel. Faça o deploy e verifique a saúde dos cinco serviços antes de associar o domínio público ao serviço `ingress`.
 4. Verifique os volumes após um redeploy e após o reinício da VM durante a homologação. Preserve os volumes ao recriar os containers. O PostgreSQL cria os usuários e bancos na primeira inicialização. Em uma falha durante essa primeira inicialização, corrija a causa e execute `/docker-entrypoint-initdb.d/10-followup.sh` no terminal privado do serviço `postgres` para completar o provisionamento. A rotação de uma senha existente requer atualizar o papel no PostgreSQL e sincronizar a variável correspondente.
 
 ## Publicar a API com DuckDNS, Oracle e WireGuard

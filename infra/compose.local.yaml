@@ -1,4 +1,7 @@
 services:
+  backend:
+    environment:
+      FOLLOWUP_FRONTEND_ORIGIN: ${FOLLOWUP_FRONTEND_ORIGIN:-http://localhost:3000}
   ingress:
     ports:
       - "127.0.0.1:${FOLLOWUP_LOCAL_PORT:-8080}:8080"

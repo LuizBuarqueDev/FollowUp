@@ -17,7 +17,7 @@ A verificação pública indica a disponibilidade do processo FastAPI. A prontid
 | Método e rota | Resultado |
 | --- | --- |
 | `POST /v1/connection` | Inicia ou retoma a conexão. Reutiliza a instância reservada ao vendedor e o QR ainda válido. Gera outro QR se necessário. Retorna `200` com o estado atual. |
-| `GET /v1/connection` | Consulta o estado e o QR válido, quando disponível, com `200`. A consulta é somente leitura. |
+| `GET /v1/connection` | Consulta o estado e o QR válido, quando disponível, com `200`. A consulta pode atualizar o estado e confirmar o número no PostgreSQL. A criação da instância e a solicitação de QR são iniciadas pelo `POST`. |
 
 O link inicial usa um token opaco e temporário no fragmento da URL, no formato `https://<frontend>/#token=<token-encoded>`. A operação codifica o token como valor do parâmetro `token`. O navegador lê o token, retira-o da URL e o mantém em memória durante a sessão. Cada chamada usa `Authorization: Bearer <token>`. O backend guarda apenas o hash, vincula o token a um vendedor e valida seu prazo, revogação e habilitação do vendedor. As respostas incluem `Cache-Control: no-store`. A página consulta periodicamente até a confirmação e usa `POST` quando o QR expira. Após perder a sessão do navegador, o vendedor pode reabrir o link enquanto válido.
 
@@ -34,6 +34,8 @@ Formato para ambos os métodos:
 ```
 
 O exemplo usa bytes ilustrativos. `status` pode ser `idle`, `awaiting_scan`, `connected`, `disconnected` ou `error`. `qr_code` é `null` quando o QR ainda está indisponível, venceu ou a sessão foi conectada. Se estiver `awaiting_scan` sem QR, a página pode repetir o `POST` com intervalo limitado. A autoridade sobre o estado é o backend. Tokens inválidos, revogados ou expirados retornam `401`, vendedor desativado retorna `403`, limite de chamadas retorna `429` e uma indisponibilidade temporária que inviabilize a operação retorna `503`.
+
+O limite é de 40 chamadas autenticadas por vendedor por minuto, com `Retry-After` no retorno `429`. O QR fica disponível no Redis por até 20 segundos por imagem recebida, e o backend evita renovar a validade da mesma imagem. O backend confirma a sessão quando o Evolution informa estado aberto e identifica o número da conta. Um número já vinculado a outro vendedor operacional ou diferente do número associado àquele vendedor resulta em `error` e preserva os vínculos registrados. A origem autorizada em CORS é definida por `FOLLOWUP_FRONTEND_ORIGIN`. O cadastro e a emissão de links usam o [comando privado de operação](../backend/README.md#cadastro-e-conexão-em-fu-02).
 
 ## Webhook do Evolution
 

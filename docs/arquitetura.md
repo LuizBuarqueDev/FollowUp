@@ -29,7 +29,7 @@ O navegador carrega a página na Vercel e usa o hostname DuckDNS da API. O DuckD
 | FastAPI | Identidade, autorização, validação de eventos, configuração, operações administrativas, reserva e execução de envios. |
 | PostgreSQL | Vínculos por vendedor, deduplicação de eventos, registro de consentimento e estado dos agendamentos e tentativas. |
 | Evolution API | Criação e consulta de instâncias, QR Code, eventos do WhatsApp, operações de grupo e envio. O FastAPI isola suas particularidades em um adaptador. |
-| Redis | Dependência opcional conforme os requisitos da versão e da configuração escolhidas. |
+| Redis | Cache do Evolution. O backend usa uma base lógica distinta para QR Codes temporários e limite de chamadas da conexão. |
 | Coolify | Implanta a stack, encaminha o hostname da API para o Nginx e executa tarefas agendadas dentro dos containers do projeto. |
 | DuckDNS, VPS Oracle e WireGuard | O DuckDNS resolve o hostname público. A VPS recebe as requisições e encaminha o tráfego web até o servidor local pelo WireGuard. |
 | Nginx | Aplica os limites de rota e método antes do FastAPI. |
