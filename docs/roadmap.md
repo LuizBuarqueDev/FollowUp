@@ -6,7 +6,7 @@ Cada tarefa referencia o aceite correspondente e pode ser entregue em etapas men
 
 Os testes de desenvolvimento confirmaram o isolamento de bancos e rotas, a persistência após recriar os containers e a restauração em outro projeto Docker. A rota DuckDNS → VPS Oracle → WireGuard → Coolify foi validada por HTTPS com certificado confiável, retorno `405` em `HEAD /v1/connection` e bloqueio de `/internal/health` com `404`. Na homologação, seguem pendentes a verificação após reinício do servidor local, a persistência das regras de encaminhamento após reinício da VPS e a medição sob carga representativa. [Procedimento de implantação](../infra/README.md#implantar-na-vm-com-coolify).
 
-Na validação local da nova rota pública `/health`, `GET` e `HEAD` retornaram `200` pelo Nginx. Com o PostgreSQL parado, o `GET /health` continuou respondendo `200`, e a checagem privada retornou `503`. A verificação da nova rota no domínio DuckDNS fica para a próxima implantação.
+Na validação local da rota pública `/health`, `GET` e `HEAD` retornaram `200` pelo Nginx. Com o PostgreSQL parado, o `GET /health` continuou respondendo `200`, e a checagem privada retornou `503`. Após implantar a revisão `67c6b28` no Coolify, `GET` e `HEAD /health` retornaram `200` por HTTPS no domínio DuckDNS. O acesso público a `/internal/health` retornou `404`.
 
 | ID | Entrega | Depende de | Aceite |
 | --- | --- | --- | --- |
@@ -21,6 +21,8 @@ Na validação local da nova rota pública `/health`, `GET` e `HEAD` retornaram 
 | `FU-09` | Instrumentar alertas e validar acesso, falhas, reinício e restauração. Medir recursos na VM com Coolify. | `FU-08`, `VAL-04` | [SEG-01 e OPS-01 a OPS-03](specs/06-seguranca-operacao.md#critérios-de-aceite), [INF-04](specs/01-infraestrutura.md#critérios-de-aceite) |
 
 Em `FU-03` e `FU-04`, verifique antecipadamente o isolamento das entidades e fluxos já disponíveis. Complete os cenários de aceite que dependem de clientes e histórico assim que `FU-05` e `FU-07` disponibilizarem esses registros. As dependências do roteiro representam a ordem de integração das entregas. Provas com serviços simulados podem avançar enquanto o ambiente externo estiver pendente.
+
+Em `FU-02`, o frontend Next.js de conexão e reconexão está no diretório `frontend/`. O build de produção e a checagem de tipos passaram. No Chromium, uma API simulada confirmou a leitura e remoção do token do fragmento, a exibição e a renovação do QR Code, a confirmação de conexão, a reconexão, os estados HTTP `401`, `403`, `429` e `503` e a exibição em tela móvel. A conclusão de `FU-02` depende da emissão de links e da implementação de `/v1/connection` no FastAPI, seguida da homologação na Vercel com a origem autorizada em CORS e contas de teste do WhatsApp.
 
 ## Validações externas
 

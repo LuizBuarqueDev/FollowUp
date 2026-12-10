@@ -17,6 +17,7 @@ __pycache__/
 node_modules/
 .next/
 .vercel/
+next-env.d.ts
 *.tsbuildinfo
 
 # Artefatos locais de operação
