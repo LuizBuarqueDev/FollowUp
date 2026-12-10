@@ -3,15 +3,15 @@ import Alert from "@mui/material/Alert";
 import { sellerFilters, type SellersPage } from "../../features/admin/admin-types";
 import { AdminFrame } from "../../features/admin/components/admin-frame";
 import { SellerDashboard } from "../../features/admin/components/seller-dashboard";
-import { AdminApiError, adminRequest } from "../../features/admin/services/admin-api";
-import { readAdminSession } from "../../features/admin/services/admin-session";
+import { AccountApiError, accountRequest } from "../../lib/server/account-api";
+import { adminSession } from "../../lib/server/account-session";
 
 const pageSize = 20;
 
 type SearchParams = { status?: string | string[]; page?: string | string[] };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const token = await readAdminSession();
+  const token = await adminSession.read();
   if (!token) redirect("/admin/login");
 
   const params = await searchParams;
@@ -24,9 +24,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   let data: SellersPage;
   try {
-    data = await adminRequest<SellersPage>(`sellers?${query}`, { token });
+    data = await accountRequest<SellersPage>("admin", `sellers?${query}`, { token });
   } catch (error) {
-    if (error instanceof AdminApiError && error.status === 401) redirect("/admin/login");
+    if (error instanceof AccountApiError && error.status === 401) redirect("/admin/login");
     return (
       <AdminFrame>
         <Alert severity="error">Não foi possível carregar os vendedores. Atualize a página para tentar novamente.</Alert>

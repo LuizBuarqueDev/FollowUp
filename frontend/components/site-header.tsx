@@ -1,3 +1,4 @@
+import Link from "next/link";
 import styles from "./site-header.module.css";
 
 export function SiteHeader() {
@@ -7,6 +8,7 @@ export function SiteHeader() {
         <span className={styles.mark} aria-hidden="true" />
         <span>FollowUp</span>
       </div>
+      <Link href="/seller" className={styles.sellerLink}>Área do vendedor</Link>
     </header>
   );
 }

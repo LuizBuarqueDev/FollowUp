@@ -16,7 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { Seller } from "../admin-types";
 
-export type SellerOperation = "disable" | "activate" | "archive" | "issueLink";
+export type SellerOperation = "disable" | "activate" | "archive" | "issueLink" | "generatePassword";
 
 const statusText = { active: "Ativo", disabled: "Desativado", archived: "Arquivado" } as const;
 const connectionText: Record<Seller["connection_status"], string> = {
@@ -74,6 +74,9 @@ export function SellerTable({ items, onSelect }: {
               <TableRow key={seller.id} hover>
                 <TableCell component="th" scope="row" sx={{ py: 1.5, overflowWrap: "anywhere" }}>
                   <Typography variant="body2" sx={{ fontWeight: 650 }}>{seller.name}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                    {seller.username}
+                  </Typography>
                   {seller.phone_e164 && <Typography color="text.secondary" variant="caption">{seller.phone_e164}</Typography>}
                 </TableCell>
                 <TableCell>
@@ -97,6 +100,9 @@ export function SellerTable({ items, onSelect }: {
         </Table>
       </TableContainer>
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        <MenuItem onClick={() => select("generatePassword")}>
+          {menu?.seller.has_password ? "Gerar nova senha" : "Gerar senha"}
+        </MenuItem>
         {active && <MenuItem onClick={() => select("issueLink")}>Gerar link de conexão</MenuItem>}
         {active
           ? <MenuItem onClick={() => select("disable")}>Desativar</MenuItem>

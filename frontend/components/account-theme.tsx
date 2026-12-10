@@ -23,6 +23,6 @@ const theme = createTheme({
   },
 });
 
-export function AdminTheme({ children }: { children: ReactNode }) {
+export function AccountTheme({ children }: { children: ReactNode }) {
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }

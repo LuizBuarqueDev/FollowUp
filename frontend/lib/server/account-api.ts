@@ -1,18 +1,19 @@
 import "server-only";
 
-export class AdminApiError extends Error {
+export class AccountApiError extends Error {
   constructor(readonly status: number) {
-    super("Falha na API administrativa");
+    super("Falha na API de contas");
   }
 }
 
-export async function adminRequest<T>(
+export async function accountRequest<T>(
+  account: "admin" | "seller",
   path: string,
   options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; token?: string; body?: object } = {},
 ): Promise<T> {
   const baseUrl = process.env.FOLLOWUP_API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL;
   const key = process.env.FOLLOWUP_ADMIN_API_KEY;
-  if (!baseUrl || !key) throw new AdminApiError(503);
+  if (!baseUrl || !key) throw new AccountApiError(503);
 
   const headers = new Headers({ "X-FollowUp-Admin-Key": key });
   if (options.token) headers.set("Authorization", `Bearer ${options.token}`);
@@ -20,7 +21,7 @@ export async function adminRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(new URL(`/v1/admin/${path}`, baseUrl), {
+    response = await fetch(new URL(`/v1/${account}/${path}`, baseUrl), {
       method: options.method ?? "GET",
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
@@ -29,9 +30,9 @@ export async function adminRequest<T>(
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new AdminApiError(503);
+    throw new AccountApiError(503);
   }
 
-  if (!response.ok) throw new AdminApiError(response.status);
+  if (!response.ok) throw new AccountApiError(response.status);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }

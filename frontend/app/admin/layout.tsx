@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
-import { AdminTheme } from "../../features/admin/components/admin-theme";
+import { AccountTheme } from "../../components/account-theme";
 
 export const metadata: Metadata = {
   title: "Administração | FollowUp",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <AppRouterCacheProvider>
-      <AdminTheme>{children}</AdminTheme>
+      <AccountTheme>{children}</AccountTheme>
     </AppRouterCacheProvider>
   );
 }

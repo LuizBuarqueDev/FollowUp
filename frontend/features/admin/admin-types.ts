@@ -5,6 +5,8 @@ export type SellerStatus = Exclude<SellerFilter, "operational">;
 export type Seller = {
   id: string;
   name: string;
+  username: string;
+  has_password: boolean;
   phone_e164: string | null;
   status: SellerStatus;
   created_at: string;
