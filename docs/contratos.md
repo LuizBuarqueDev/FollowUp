@@ -50,8 +50,20 @@ O servidor Next.js envia `X-FollowUp-Admin-Key` em todas as chamadas. Após o lo
 | `PATCH /v1/admin/sellers/{id}` | Recebe `status` como `active` ou `disabled` e retorna `204`. |
 | `DELETE /v1/admin/sellers/{id}` | Arquiva a conta, preserva os registros e retorna `204`. |
 | `POST /v1/admin/sellers/{id}/connection-link` | Recebe `ttl_minutes`, com padrão de 30 minutos, e retorna `url` para o vendedor ativo. |
+| `POST /v1/admin/sellers/{id}/password` | Gera senha para vendedor ativo ou desativado e retorna `username` e `password` apenas nessa resposta. Revoga as sessões e links anteriores. |
 
-Desativar ou arquivar revoga os links válidos na mesma transação. Reativar um vendedor desativado permite emitir outro link. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login.
+Desativar ou arquivar revoga as sessões do vendedor e os links válidos na mesma transação. Reativar um vendedor desativado permite emitir outro link. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login. A lista de vendedores retorna `username` e `has_password`.
+
+## Área do vendedor
+
+O servidor Next.js usa a mesma chave de serviço. A sessão do vendedor fica em um cookie separado do administrativo e expira após oito horas. O FastAPI usa a sessão para identificar o vendedor em cada operação. As respostas usam `Cache-Control: no-store`.
+
+| Método e rota | Resultado |
+| --- | --- |
+| `POST /v1/seller/session` | Recebe `username` e `password`. Retorna `session_token` e `max_age` para vendedor ativo. |
+| `GET /v1/seller/session` | Retorna `name` e `username` da conta autenticada. |
+| `DELETE /v1/seller/session` | Revoga a sessão do vendedor e retorna `204`. |
+| `POST /v1/seller/connection-link` | Retorna `url` do novo link de 30 minutos para a conta autenticada e revoga o anterior. |
 
 ## Webhook do Evolution
 
