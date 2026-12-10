@@ -6,6 +6,7 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 
 - Registrar o nome do vendedor, o telefone vinculado, a data de cadastro e as relações com instância e grupo. A habilitação administrativa do vendedor e o estado da conexão são independentes.
 - Restringir cada leitura e alteração ao seu vendedor. Desativar ou arquivar preserva clientes, agendamentos e histórico. Um vendedor desativado fica inelegível a novos cadastros, comandos e envios.
+- Permitir que um administrador autenticado cadastre, liste, desative, reative e exclua contas pelo painel, além de emitir links de conexão. A exclusão arquiva a conta. A desativação e o arquivamento revogam os links ativos. Uma reativação exige a emissão de outro link para a página de conexão.
 
 ## Grupos de gerenciamento
 

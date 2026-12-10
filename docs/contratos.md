@@ -35,7 +35,23 @@ Formato para ambos os métodos:
 
 O exemplo usa bytes ilustrativos. `status` pode ser `idle`, `awaiting_scan`, `connected`, `disconnected` ou `error`. `qr_code` é `null` quando o QR ainda está indisponível, venceu ou a sessão foi conectada. Se estiver `awaiting_scan` sem QR, a página pode repetir o `POST` com intervalo limitado. A autoridade sobre o estado é o backend. Tokens inválidos, revogados ou expirados retornam `401`, vendedor desativado retorna `403`, limite de chamadas retorna `429` e uma indisponibilidade temporária que inviabilize a operação retorna `503`.
 
-O limite é de 40 chamadas autenticadas por vendedor por minuto, com `Retry-After` no retorno `429`. O QR fica disponível no Redis por até 20 segundos por imagem recebida, e o backend evita renovar a validade da mesma imagem. O backend confirma a sessão quando o Evolution informa estado aberto e identifica o número da conta. Um número já vinculado a outro vendedor operacional ou diferente do número associado àquele vendedor resulta em `error` e preserva os vínculos registrados. A origem autorizada em CORS é definida por `FOLLOWUP_FRONTEND_ORIGIN`. O cadastro e a emissão de links usam o [comando privado de operação](../backend/README.md#cadastro-e-conexão-em-fu-02).
+O limite é de 40 chamadas autenticadas por vendedor por minuto, com `Retry-After` no retorno `429`. O QR fica disponível no Redis por até 20 segundos por imagem recebida, e o backend evita renovar a validade da mesma imagem. O backend confirma a sessão quando o Evolution informa estado aberto e identifica o número da conta. Um número já vinculado a outro vendedor operacional ou diferente do número associado àquele vendedor resulta em `error` e preserva os vínculos registrados. A origem autorizada em CORS é definida por `FOLLOWUP_FRONTEND_ORIGIN`. O cadastro e a emissão de links ficam disponíveis no painel e no [comando privado de operação](../backend/README.md#cadastro-e-conexão-em-fu-02).
+
+## Administração de vendedores
+
+O servidor Next.js envia `X-FollowUp-Admin-Key` em todas as chamadas. Após o login, envia também `Authorization: Bearer <session_token>`. O navegador recebe a sessão em cookie `HttpOnly`, `Secure` em produção e `SameSite=Lax`. O FastAPI guarda o hash da sessão, que expira após oito horas, e valida se o administrador continua habilitado. As respostas administrativas usam `Cache-Control: no-store`.
+
+| Método e rota | Resultado |
+| --- | --- |
+| `POST /v1/admin/session` | Recebe `email` e `password` e retorna `session_token` e `max_age`. O login aplica limite global e por e-mail. |
+| `DELETE /v1/admin/session` | Revoga a sessão autenticada e retorna `204`. |
+| `GET /v1/admin/sellers` | Retorna `admin_email`, `items` e `total`. Aceita `status`, `limit` e `offset`. |
+| `POST /v1/admin/sellers` | Recebe `name`, cria o vendedor e retorna `201` com `id`. |
+| `PATCH /v1/admin/sellers/{id}` | Recebe `status` como `active` ou `disabled` e retorna `204`. |
+| `DELETE /v1/admin/sellers/{id}` | Arquiva a conta, preserva os registros e retorna `204`. |
+| `POST /v1/admin/sellers/{id}/connection-link` | Recebe `ttl_minutes`, com padrão de 30 minutos, e retorna `url` para o vendedor ativo. |
+
+Desativar ou arquivar revoga os links válidos na mesma transação. Reativar um vendedor desativado permite emitir outro link. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login.
 
 ## Webhook do Evolution
 

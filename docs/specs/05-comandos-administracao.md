@@ -19,7 +19,7 @@ Os dias devem ser inteiros positivos dentro do limite aceito pelo backend. A ref
 
 ## Operação administrativa
 
-Disponibilizar por interface privada e autenticada as configurações de prazo global e de modelos, a ativação e desativação de vendedores, a emissão de links, o gerenciamento de instâncias e a consulta de falhas de envio. A operação registra e revoga o consentimento por vendedor e cliente. Deve guardar a origem e a data da autorização com uma referência mínima de evidência e verificar o efeito da revogação sobre o agendamento. O formato operacional do registro deve ser validado antes de usar contatos reais.
+O painel autenticado começa em `FU-03` com o ciclo de vida dos vendedores e a emissão de links. Em `FU-08`, completar as configurações de prazo global e de modelos, o gerenciamento de instâncias e a consulta de falhas de envio. A operação registra e revoga o consentimento por vendedor e cliente. Deve guardar a origem e a data da autorização com uma referência mínima de evidência e verificar o efeito da revogação sobre o agendamento. O formato operacional do registro deve ser validado antes de usar contatos reais.
 
 ## Critérios de aceite
 

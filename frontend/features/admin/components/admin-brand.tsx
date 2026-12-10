@@ -12,7 +12,7 @@ export function AdminBrand() {
       }}>
         <AdminPanelSettingsOutlined aria-hidden="true" fontSize="small" />
       </Box>
-      <Typography component="span" fontWeight={750} sx={{ letterSpacing: "-0.035em" }}>FollowUp</Typography>
+      <Typography component="span" sx={{ fontWeight: 750, letterSpacing: "-0.035em" }}>FollowUp</Typography>
     </Stack>
   );
 }

@@ -24,3 +24,15 @@ python -m app.sellers issue-link <ID_DO_VENDEDOR> --ttl-minutes 30
 O link é exibido no terminal para envio privado ao destinatário. A emissão de um novo link revoga os anteriores ainda válidos daquele vendedor. A aplicação guarda o hash e a validade da credencial no PostgreSQL.
 
 O container aplica as migrações pendentes em ordem antes de iniciar o FastAPI. As migrações registradas em `schema_migrations` são preservadas nos backups do banco da aplicação. Confira o [contrato público de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
+
+## Administração de vendedores
+
+Configure a mesma chave de serviço `FOLLOWUP_ADMIN_API_KEY` no Coolify e na Vercel como variável exclusiva do servidor. Use uma chave aleatória independente das demais credenciais, por exemplo gerada com `openssl rand -hex 32`.
+
+Após o deploy aplicar as migrações, crie o primeiro administrador no terminal privado e interativo do container `backend`. O comando solicita a senha sem exibi-la. Use entre 15 e 128 caracteres.
+
+```sh
+python -m app.admin.bootstrap --email admin@example.invalid
+```
+
+Abra `/admin/login` no endereço do frontend. O painel permite gerenciar os vendedores e gerar links de conexão. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
