@@ -1,56 +1,16 @@
-import logging
-import os
-from secrets import compare_digest
 from typing import Annotated, Literal
 from uuid import UUID
 
-import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, SecretStr
-from redis.exceptions import RedisError
 
 from app.admin import auth, seller_management
 from app.config import frontend_origin
+from app.frontend_routes import FrontendRoute
+from app.seller_accounts import generate_password
 from app.sellers import SellerUnavailable, create_seller, issue_link
 
-logger = logging.getLogger(__name__)
-private_headers = {"Cache-Control": "no-store"}
-
-
-class AdminRoute(APIRoute):
-    def get_route_handler(self):
-        handle = super().get_route_handler()
-
-        async def guarded(request: Request) -> Response:
-            key = os.getenv("FOLLOWUP_ADMIN_API_KEY", "")
-            credentials = request.headers.getlist("x-followup-admin-key")
-            if len(key) < 32 or len(credentials) != 1 or not compare_digest(credentials[0].encode(), key.encode()):
-                return JSONResponse({"detail": "Forbidden"}, status_code=403, headers=private_headers)
-
-            try:
-                response = await handle(request)
-            except RequestValidationError:
-                return JSONResponse({"detail": "Invalid request"}, status_code=422, headers=private_headers)
-            except (psycopg.Error, RedisError) as error:
-                logger.warning("Administrative operation unavailable (%s)", type(error).__name__)
-                return JSONResponse({"detail": "Administration unavailable"}, status_code=503, headers=private_headers)
-            except HTTPException as error:
-                return JSONResponse(
-                    {"detail": error.detail},
-                    status_code=error.status_code,
-                    headers={**private_headers, **(error.headers or {})},
-                )
-
-            response.headers.update(private_headers)
-            return response
-
-        return guarded
-
-
-router = APIRouter(prefix="/v1/admin", route_class=AdminRoute)
+router = APIRouter(prefix="/v1/admin", route_class=FrontendRoute)
 
 
 class LoginBody(BaseModel):
@@ -82,10 +42,7 @@ Admin = Annotated[tuple[bytes, UUID, str], Depends(require_admin)]
 
 @router.post("/session")
 def login(body: LoginBody) -> dict:
-    try:
-        token = auth.login(body.email, body.password.get_secret_value())
-    except auth.LoginLimited:
-        raise HTTPException(429, "Too many login attempts", headers={"Retry-After": "60"}) from None
+    token = auth.login(body.email, body.password.get_secret_value())
     if not token:
         raise HTTPException(401, "Invalid credentials")
     return {"session_token": token, "max_age": auth.SESSION_SECONDS}
@@ -145,3 +102,11 @@ def create_link(seller_id: UUID, body: ConnectionLinkBody, _admin: Admin) -> dic
     except SellerUnavailable:
         raise HTTPException(409, "Seller is missing or inactive") from None
     return {"url": link}
+
+
+@router.post("/sellers/{seller_id}/password")
+def generate_seller_password(seller_id: UUID, _admin: Admin) -> dict:
+    try:
+        return generate_password(seller_id)
+    except SellerUnavailable:
+        raise HTTPException(409, "Seller is missing or archived") from None

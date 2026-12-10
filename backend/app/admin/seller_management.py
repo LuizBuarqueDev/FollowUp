@@ -3,6 +3,7 @@ from uuid import UUID
 from psycopg.rows import dict_row
 
 from app.database import connect
+from app.seller_accounts import revoke_sessions
 from app.sellers import revoke_links
 
 
@@ -22,7 +23,8 @@ def list_sellers(status: str, limit: int, offset: int) -> dict:
         with connection.cursor(row_factory=dict_row) as cursor:
             items = cursor.execute(
                 """
-                SELECT seller.id, seller.name, seller.phone_e164, seller.status, seller.created_at,
+                SELECT seller.id, seller.name, seller.username, (seller.password_hash IS NOT NULL) AS has_password,
+                       seller.phone_e164, seller.status, seller.created_at,
                        COALESCE(instance.connection_status, 'idle') AS connection_status
                 FROM sellers AS seller LEFT JOIN whatsapp_instances AS instance ON instance.seller_id = seller.id
                 WHERE seller.status = ANY(%s)
@@ -46,4 +48,5 @@ def change_seller_status(seller_id: UUID, status: str) -> None:
 
         connection.execute("UPDATE sellers SET status = %s WHERE id = %s", (status, seller_id))
         if status != "active":
+            revoke_sessions(connection, seller_id)
             revoke_links(connection, seller_id)
