@@ -66,7 +66,9 @@ O servidor Next.js usa a mesma chave de serviço. A sessão do vendedor fica em 
 
 ## Provisionamento de grupos
 
-O backend registra o grupo pendente quando confirma uma conexão após emitir um QR Code para o vendedor. O comando privado `python -m app.management_groups` processa o trabalho registrado no PostgreSQL. A opção `--seller-id` restringe a execução a um cadastro na homologação. Antes de cada ação, o backend confirma com o Evolution que a instância continua aberta e pertence ao número vinculado.
+O backend registra o grupo pendente quando confirma uma conexão após emitir um QR Code para o vendedor. A mesma transação notifica o executor em segundo plano do FastAPI após o commit. O executor consulta os trabalhos pendentes na inicialização e em intervalos de até cinco segundos quando está livre, inclusive após perda de uma notificação. O bloqueio no PostgreSQL evita que instâncias da API ou uma execução manual processem o mesmo trabalho em paralelo. Antes de cada ação, o backend confirma com o Evolution que a instância continua aberta e pertence ao número vinculado. [Notificações do PostgreSQL](https://www.postgresql.org/docs/17/sql-notify.html).
+
+O comando privado `python -m app.management_groups` está disponível para operação manual. A opção `--seller-id` restringe a execução a um cadastro.
 
 O adaptador usa `POST /group/create/{instance}` com `subject`, `description` e o próprio número vinculado em `participants`. A resposta fornece o identificador `id` do grupo. Depois de gravá-lo, o adaptador usa `POST /message/sendText/{instance}` com o identificador do grupo em `number` e grava o `key.id` da resposta quando o destino retornado confere com o grupo vinculado. A confirmação representa a aceitação pelo Evolution. [Criação de grupo no Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/validate/group.schema.ts), [envio de texto no Evolution](https://skmtc.dev/evolution-foundation/apis/evolution-api-3/docs/message/sendText/%3Ainstance/post).
 

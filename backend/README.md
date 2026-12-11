@@ -36,4 +36,4 @@ A migração de vendedores antigos remove os acentos e os códigos de acesso ger
 
 ## Grupos de gerenciamento
 
-O comando privado `python -m app.management_groups` cria o grupo após a conexão confirmada no backend e registra no PostgreSQL o grupo e a aceitação da mensagem de boas-vindas. A opção `--seller-id` limita o processamento a um vendedor. Consulte as instruções para [homologar e programar o provisionamento](../infra/README.md#provisionar-grupos-de-gerenciamento).
+O processo FastAPI inicia o executor de grupos em segundo plano. O PostgreSQL guarda o trabalho do pareamento por QR Code, o vínculo do grupo e a aceitação da mensagem de boas-vindas. O comando privado `python -m app.management_groups --seller-id UUID_DO_VENDEDOR` permite executar o processamento manualmente para um vendedor. Consulte o [procedimento de homologação](../infra/README.md#provisionar-grupos-de-gerenciamento).
