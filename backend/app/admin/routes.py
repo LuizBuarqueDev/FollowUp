@@ -5,10 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from app.admin import auth, seller_management
-from app.config import frontend_origin
 from app.frontend_routes import FrontendRoute
 from app.seller_accounts import generate_password
-from app.sellers import SellerUnavailable, create_seller, issue_link
+from app.sellers import SellerUnavailable, create_seller
 
 router = APIRouter(prefix="/v1/admin", route_class=FrontendRoute)
 
@@ -24,10 +23,6 @@ class CreateSellerBody(BaseModel):
 
 class SellerStatusBody(BaseModel):
     status: Literal["active", "disabled"]
-
-
-class ConnectionLinkBody(BaseModel):
-    ttl_minutes: int = Field(default=30, ge=1, le=1440)
 
 
 def require_admin(request: Request) -> tuple[bytes, UUID, str]:
@@ -91,17 +86,6 @@ def change_status(seller_id: UUID, body: SellerStatusBody, _admin: Admin) -> Res
 @router.delete("/sellers/{seller_id}", status_code=204)
 def archive_seller(seller_id: UUID, _admin: Admin) -> Response:
     return update_status(seller_id, "archived")
-
-
-@router.post("/sellers/{seller_id}/connection-link")
-def create_link(seller_id: UUID, body: ConnectionLinkBody, _admin: Admin) -> dict:
-    if not frontend_origin():
-        raise HTTPException(503, "Frontend origin is missing")
-    try:
-        link = issue_link(seller_id, body.ttl_minutes)
-    except SellerUnavailable:
-        raise HTTPException(409, "Seller is missing or inactive") from None
-    return {"url": link}
 
 
 @router.post("/sellers/{seller_id}/password")

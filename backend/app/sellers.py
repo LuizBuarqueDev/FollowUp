@@ -1,10 +1,7 @@
 import argparse
 import hashlib
-import secrets
-from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
-from app.config import frontend_origin
 from app.database import connect
 
 
@@ -35,50 +32,15 @@ def revoke_links(connection, seller_id: UUID) -> None:
     )
 
 
-def issue_link(seller_id: UUID, ttl_minutes: int) -> str:
-    with connect() as connection:
-        seller = connection.execute(
-            "SELECT status FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)
-        ).fetchone()
-        if not seller or seller[0] != "active":
-            raise SellerUnavailable("Seller is missing or inactive")
-
-        return issue_locked_link(connection, seller_id, ttl_minutes)
-
-
-def issue_locked_link(connection, seller_id: UUID, ttl_minutes: int) -> str:
-    if not 1 <= ttl_minutes <= 1440:
-        raise ValueError("Link lifetime must be between 1 and 1440 minutes")
-    origin = frontend_origin()
-    if not origin:
-        raise ValueError("Set FOLLOWUP_FRONTEND_ORIGIN before issuing links")
-
-    token = secrets.token_urlsafe(32)
-    revoke_links(connection, seller_id)
-    connection.execute(
-        "INSERT INTO connection_tokens (token_hash, seller_id, expires_at) "
-        "VALUES (%s, %s, clock_timestamp() + make_interval(mins => %s))",
-        (token_hash(token), seller_id, ttl_minutes),
-    )
-
-    return f"{origin}/#{urlencode({'token': token})}"
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Manage FollowUp seller connection links")
+    parser = argparse.ArgumentParser(description="Manage FollowUp sellers")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create")
     create.add_argument("--name", required=True)
-    issue = commands.add_parser("issue-link")
-    issue.add_argument("seller_id", type=UUID)
-    issue.add_argument("--ttl-minutes", type=int, default=30)
     args = parser.parse_args()
 
     try:
-        if args.command == "create":
-            print(create_seller(args.name))
-        else:
-            print(issue_link(args.seller_id, args.ttl_minutes))
+        print(create_seller(args.name))
     except ValueError as error:
         parser.error(str(error))
 
