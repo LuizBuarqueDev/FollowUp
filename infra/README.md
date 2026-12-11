@@ -12,7 +12,7 @@ docker compose -p followup-local -f compose.yaml -f compose.local.yaml up --buil
 docker compose -p followup-local -f compose.yaml -f compose.local.yaml ps
 ```
 
-A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. `GET /health` retorna `200` quando o FastAPI está respondendo. `/v1/connection` aceita `GET`, `POST` e `OPTIONS` no Nginx e requer o token temporário nas chamadas `GET` e `POST`. A origem do frontend local é `http://localhost:3000` por padrão. Caminhos fora da lista pública retornam `404` no Nginx.
+A sobreposição local publica somente o Nginx em `127.0.0.1:8080`. `GET /health` retorna `200` quando o FastAPI está respondendo. As rotas de conta exigem a chave de serviço do Next.js e a sessão nas operações protegidas. O endpoint legado `/v1/connection` atende os links antigos com a origem local `http://localhost:3000` por padrão. Caminhos fora da lista pública retornam `404` no Nginx.
 
 ## Implantar na VM com Coolify
 

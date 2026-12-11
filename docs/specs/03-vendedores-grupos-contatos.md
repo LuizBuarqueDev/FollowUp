@@ -6,8 +6,8 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 
 - Registrar o nome do vendedor, o telefone vinculado, a data de cadastro e as relações com instância e grupo. A habilitação administrativa do vendedor e o estado da conexão são independentes.
 - Restringir cada leitura e alteração ao seu vendedor. Desativar ou arquivar preserva clientes, agendamentos e histórico. Um vendedor desativado fica inelegível a novos cadastros, comandos e envios.
-- Permitir que um administrador autenticado cadastre, liste, desative, reative e exclua contas pelo painel, além de emitir links de conexão. A exclusão arquiva a conta. A desativação e o arquivamento revogam os links ativos. Uma reativação exige a emissão de outro link para a página de conexão.
-- Cada vendedor recebe um usuário único. O administrador gera a primeira senha ou uma substituta pelo painel. A senha aparece apenas no retorno da geração. Uma nova senha revoga as sessões e os links em uso. Vendedores ativos autenticados podem emitir um novo link da própria conta a qualquer momento. Desativar ou arquivar a conta também encerra as sessões do vendedor.
+- Permitir que um administrador autenticado cadastre, liste, desative, reative e exclua contas pelo painel. A exclusão arquiva a conta. A desativação e o arquivamento encerram as sessões do vendedor.
+- Cada vendedor recebe um usuário único. O administrador gera a primeira senha ou uma substituta pelo painel. A senha tem oito dígitos numéricos e aparece uma única vez, com opção de copiar. Uma nova senha revoga as sessões anteriores. O acesso do vendedor limita-se à conexão do WhatsApp, com QR Code solicitado automaticamente após o login.
 
 ## Grupos de gerenciamento
 

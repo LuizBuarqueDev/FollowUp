@@ -1,6 +1,6 @@
 # Frontend
 
-Aplicação Next.js com React e TypeScript. A página mostra o QR Code, consulta a sessão e orienta o vendedor até a confirmação da conexão. Ela usa o [contrato com o FastAPI](../docs/contratos.md#conexão-com-o-whatsapp) e mantém o token temporário só em memória. A identificação do vendedor e as permissões são verificadas pelo FastAPI.
+Aplicação Next.js com React e TypeScript. A área autenticada mostra o QR Code e acompanha a conexão do WhatsApp. A identificação do vendedor e as permissões são verificadas pelo FastAPI. [Contrato de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
 
 ## Estrutura
 
@@ -9,7 +9,7 @@ Aplicação Next.js com React e TypeScript. A página mostra o QR Code, consulta
 | `app/` | Rotas, layout e variáveis de tema em `globals.css`. |
 | `components/` | Componentes compartilhados, como o cabeçalho. |
 | `features/admin/` | Painel de vendedores e ações administrativas. |
-| `features/seller-account/` | Área do vendedor com login e emissão de link de conexão. |
+| `features/seller-account/` | Área do vendedor com login e conexão automática por QR Code. |
 | `lib/server/` | Cliente de contas e cookies de sessão compartilhados entre as áreas autenticadas. |
 | `features/whatsapp-connection/components/` | Instruções, painel e composição do fluxo de conexão. |
 | `features/whatsapp-connection/hooks/` | Leitura do link, estado da sessão, consultas periódicas e renovação do QR Code. |
@@ -26,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-Abra [a página local](http://localhost:3000). A raiz orienta a abrir um link individual de conexão. Um link de teste tem a forma `http://localhost:3000/#token=<token-encoded>` e requer uma API que implemente `GET` e `POST /v1/connection` com a origem local autorizada em CORS.
+Abra [a página local](http://localhost:3000) e acesse a área do vendedor. O fluxo requer uma conta cadastrada pelo painel e a mesma chave de serviço no frontend e no backend local.
 
 Para verificar o código, execute `npm run typecheck` e `npm run build`.
 
@@ -42,4 +42,4 @@ Na Vercel, configure `FOLLOWUP_ADMIN_API_KEY` como variável de ambiente do serv
 
 ## Área do vendedor
 
-No menu do vendedor no painel, selecione **Gerar senha** ou **Gerar nova senha**. Copie o usuário e a senha exibidos antes de fechar o diálogo. A senha nova revoga as sessões e links anteriores. Com as credenciais recebidas, o vendedor pode entrar em `/seller/login` e gerar o próprio link de conexão.
+No menu do vendedor, selecione **Gerar senha** ou **Gerar nova senha**. A senha de oito dígitos aparece no diálogo com o botão **Copiar senha**. A troca encerra as sessões anteriores. Na página inicial, clique na área do QR Code para abrir `/seller/login`. Com as credenciais recebidas, o vendedor entra e vê o QR Code automaticamente. Se já estiver conectado, a tela confirma a conexão.

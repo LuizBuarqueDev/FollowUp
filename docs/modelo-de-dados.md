@@ -9,7 +9,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `sellers` | `id`, `name`, `username` único gerado no cadastro, `password_hash` com Argon2id após emissão, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`) e `created_at`. Um número vinculado só pode constar em um vendedor não arquivado. |
 | `seller_sessions` | `token_hash` único, `seller_id` e `expires_at`. Senha nova, desativação e arquivamento revogam todas as sessões do vendedor. |
 | `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`. A sessão do provedor fica em armazenamento privado do Evolution. |
-| `connection_tokens` | `seller_id`, `token_hash` único, `expires_at`, `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
+| `connection_tokens` | Credenciais dos links anteriores, com `seller_id`, `token_hash` único, `expires_at` e `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
 | `management_groups` | `id`, `seller_id` único, `instance_id`, `provider_group_id` quando confirmado, estado de provisionamento e de boas-vindas. O grupo mapeia uma única instância. |
 | `customers` | `id`, `seller_id`, `name`, `phone_e164`, `created_at`. Unicidade em `(seller_id, phone_e164)`. O estado atual de acompanhamento é consultado em `followups`. |
 | `customer_consents` | `seller_id`, `customer_id`, ação registrada (`granted`, `revoked`), `occurred_at`, origem, referência mínima de evidência e autor do registro. Sem autorização válida, o consentimento é pendente. |

@@ -16,10 +16,10 @@ A verificação pública indica a disponibilidade do processo FastAPI. A prontid
 
 | Método e rota | Resultado |
 | --- | --- |
-| `POST /v1/connection` | Inicia ou retoma a conexão. Reutiliza a instância reservada ao vendedor e o QR ainda válido. Gera outro QR se necessário. Retorna `200` com o estado atual. |
-| `GET /v1/connection` | Consulta o estado e o QR válido, quando disponível, com `200`. A consulta pode atualizar o estado e confirmar o número no PostgreSQL. A criação da instância e a solicitação de QR são iniciadas pelo `POST`. |
+| `POST /v1/seller/connection` | Inicia ou retoma a conexão. Reutiliza a instância reservada ao vendedor e o QR ainda válido. Gera outro QR se necessário. Retorna `200` com o estado atual. |
+| `GET /v1/seller/connection` | Consulta o estado e o QR válido, quando disponível, com `200`. A consulta pode atualizar o estado e confirmar o número no PostgreSQL. A criação da instância e a solicitação de QR são iniciadas pelo `POST`. |
 
-O link inicial usa um token opaco e temporário no fragmento da URL, no formato `https://<frontend>/#token=<token-encoded>`. A operação codifica o token como valor do parâmetro `token`. O navegador lê o token, retira-o da URL e o mantém em memória durante a sessão. Cada chamada usa `Authorization: Bearer <token>`. O backend guarda apenas o hash, vincula o token a um vendedor e valida seu prazo, revogação e habilitação do vendedor. As respostas incluem `Cache-Control: no-store`. A página consulta periodicamente até a confirmação e usa `POST` quando o QR expira. Após perder a sessão do navegador, o vendedor pode reabrir o link enquanto válido.
+Após o login, a página chama automaticamente `POST /seller/connection` no Next.js. Esse endpoint lê o cookie do vendedor e encaminha a operação ao FastAPI com a chave de serviço e `Authorization: Bearer <session_token>`. A página consulta periodicamente até a confirmação e usa `POST` quando o QR expira. As respostas incluem `Cache-Control: no-store`. A rota `/v1/connection` atende links anteriores até expiração ou revogação, com CORS controlado por `FOLLOWUP_FRONTEND_ORIGIN`.
 
 Formato para ambos os métodos:
 
@@ -35,7 +35,7 @@ Formato para ambos os métodos:
 
 O exemplo usa bytes ilustrativos. `status` pode ser `idle`, `awaiting_scan`, `connected`, `disconnected` ou `error`. `qr_code` é `null` quando o QR ainda está indisponível, venceu ou a sessão foi conectada. Se estiver `awaiting_scan` sem QR, a página pode repetir o `POST` com intervalo limitado. A autoridade sobre o estado é o backend. Tokens inválidos, revogados ou expirados retornam `401`, vendedor desativado retorna `403`, limite de chamadas retorna `429` e uma indisponibilidade temporária que inviabilize a operação retorna `503`.
 
-O limite é de 40 chamadas autenticadas por vendedor por minuto, com `Retry-After` no retorno `429`. O QR fica disponível no Redis por até 20 segundos por imagem recebida, e o backend evita renovar a validade da mesma imagem. O backend confirma a sessão quando o Evolution informa estado aberto e identifica o número da conta. Um número já vinculado a outro vendedor operacional ou diferente do número associado àquele vendedor resulta em `error` e preserva os vínculos registrados. A origem autorizada em CORS é definida por `FOLLOWUP_FRONTEND_ORIGIN`. O cadastro e a emissão de links ficam disponíveis no painel e no [comando privado de operação](../backend/README.md#cadastro-e-conexão-em-fu-02).
+O limite é de 40 chamadas autenticadas por vendedor por minuto, com `Retry-After` no FastAPI para o retorno `429`. O QR fica disponível no Redis por até 20 segundos por imagem recebida, e o backend evita renovar a validade da mesma imagem. O backend confirma a sessão quando o Evolution informa estado aberto e identifica o número da conta. Um número já vinculado a outro vendedor operacional ou diferente do número associado àquele vendedor resulta em `error` e preserva os vínculos registrados.
 
 ## Administração de vendedores
 
@@ -49,10 +49,9 @@ O servidor Next.js envia `X-FollowUp-Admin-Key` em todas as chamadas. Após o lo
 | `POST /v1/admin/sellers` | Recebe `name`, cria o vendedor e retorna `201` com `id`. |
 | `PATCH /v1/admin/sellers/{id}` | Recebe `status` como `active` ou `disabled` e retorna `204`. |
 | `DELETE /v1/admin/sellers/{id}` | Arquiva a conta, preserva os registros e retorna `204`. |
-| `POST /v1/admin/sellers/{id}/connection-link` | Recebe `ttl_minutes`, com padrão de 30 minutos, e retorna `url` para o vendedor ativo. |
-| `POST /v1/admin/sellers/{id}/password` | Gera senha para vendedor ativo ou desativado e retorna `username` e `password` apenas nessa resposta. Revoga as sessões e links anteriores. |
+| `POST /v1/admin/sellers/{id}/password` | Gera senha de oito dígitos para vendedor ativo ou desativado. Retorna `username` e `password` (texto, incluindo zeros iniciais) apenas nessa resposta e revoga as credenciais anteriores. |
 
-Desativar ou arquivar revoga as sessões do vendedor e os links válidos na mesma transação. Reativar um vendedor desativado permite emitir outro link. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login. A lista de vendedores retorna `username` e `has_password`.
+Desativar ou arquivar revoga as sessões e os links antigos ainda válidos na mesma transação. Reativar permite que o vendedor entre novamente. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login. A lista de vendedores retorna `username` e `has_password`.
 
 ## Área do vendedor
 
@@ -63,7 +62,7 @@ O servidor Next.js usa a mesma chave de serviço. A sessão do vendedor fica em 
 | `POST /v1/seller/session` | Recebe `username` e `password`. Retorna `session_token` e `max_age` para vendedor ativo. |
 | `GET /v1/seller/session` | Retorna `name` e `username` da conta autenticada. |
 | `DELETE /v1/seller/session` | Revoga a sessão do vendedor e retorna `204`. |
-| `POST /v1/seller/connection-link` | Retorna `url` do novo link de 30 minutos para a conta autenticada e revoga o anterior. |
+| `GET` e `POST /v1/seller/connection` | Consultam o estado ou iniciam a conexão por QR Code da conta autenticada. |
 
 ## Webhook do Evolution
 
