@@ -56,6 +56,8 @@ No piloto de `FU-04`, o vínculo continuou como `complete` depois que o grupo fo
 
 Uma tentativa de substituição no piloto de `FU-04` falhou na verificação do Evolution antes de trocar o vínculo. A consulta da lista passou a usar um timeout de 45 segundos e a informar separadamente falhas de conexão e de listagem. No teste local, uma lista que levou 5,3 segundos permitiu concluir a substituição. Uma falha do Evolution e uma desativação durante a consulta preservaram o vínculo. A execução com a nova configuração no ambiente real segue pendente.
 
+No WhatsApp real, a primeira tentativa manual de substituição terminou em `complete` e a segunda entrou em `review_create`. O executor de `FU-04` passou a revalidar o grupo após uma nova conexão confirmada e a substituí-lo após duas verificações de ausência. Nos testes locais, o PostgreSQL e o Evolution simulado confirmaram a preservação de grupos acessíveis, a criação única de um substituto, o reinício da verificação após falha e a recuperação de um vínculo conhecido em revisão. A recriação automática pela tarefa do Coolify segue pendente de teste no WhatsApp real.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

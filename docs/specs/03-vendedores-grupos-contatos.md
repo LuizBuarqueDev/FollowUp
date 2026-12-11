@@ -16,6 +16,7 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 - Persistir o identificador do grupo antes de enviar a mensagem de boas-vindas. A mensagem explica o encaminhamento e informa o prazo padrão vigente. Em caso de reentrega do evento ou reconexão, reutilizar o grupo vinculado e preservar o resultado do envio das instruções.
 - Se o resultado da criação ou do envio das instruções for incerto, consultar o provedor quando possível ou encaminhar para revisão operacional. Preservar o estado até confirmar o resultado antes de repetir uma ação externa.
 - Na operação de substituição, verificar se o titular saiu do grupo salvo antes de provisionar outro. Preservar o vínculo anterior no histórico e manter apenas o novo grupo como vigente.
+- Após uma nova conexão confirmada, a tarefa do Coolify revisa o grupo existente. Se duas verificações em ciclos distintos indicarem que o grupo está inacessível, substituir o vínculo automaticamente.
 - Usar apenas mensagens enviadas pelo titular no grupo de gerenciamento associado à sua instância. Validar o ID exato do grupo antes de interpretar o conteúdo. Descartar mensagens privadas e de outros grupos antes de extrair contatos, gravar conteúdo, fazer downloads, emitir confirmações de leitura ou responder. Diferenciar mensagens do titular de respostas do FollowUp por identificadores rastreáveis, inclusive quando ambos usam a mesma sessão. Manter a ingestão desabilitada até validar esses controles com contas de teste.
 
 ## Cadastro de contatos
@@ -30,7 +31,7 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 | --- | --- |
 | VEN-01 | Cadastrar dois vendedores e comprovar o isolamento de clientes, grupos e histórico, inclusive em tentativas de consulta ou alteração cruzada. |
 | VEN-02 | Desativar um vendedor com histórico e acompanhar a preservação dos registros e o bloqueio de novos efeitos. |
-| GRP-01 | Conectar a conta, verificar título, descrição, vínculo e mensagem de boas-vindas. Reentregar o evento e reconectar a conta mantendo um único grupo. |
+| GRP-01 | Conectar a conta e verificar título, descrição, vínculo e boas-vindas. Reconectar com o grupo acessível e verificar que ele é reutilizado. Sair do grupo, reconectar e verificar que a tarefa cria um único substituto após confirmar a perda de acesso. |
 | GRP-02 | Enviar mensagens de teste no grupo vinculado, em outro grupo da mesma instância, em um grupo vinculado a outro vendedor e em conversa privada. Testar também remetente não autorizado, autoria incerta e resposta do FollowUp. Comprovar que só a mensagem do titular no grupo vinculado é processada e que as demais não geram leitura automática, registros de conteúdo, downloads ou respostas. |
 | CT-01 | Encaminhar cartão de contato e verificar nome, telefone normalizado, vendedor, data, agendamento inicial e confirmação no grupo. Enviar texto com telefone e verificar que o cadastro continua igual. |
 | CT-02 | Reentregar o mesmo evento e depois encaminhar novamente o mesmo contato. O primeiro vendedor permanece com um cadastro e seu vencimento original. O segundo pode cadastrar o mesmo telefone de forma independente. |

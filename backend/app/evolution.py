@@ -119,6 +119,10 @@ def start_connection(key: str) -> str | None:
     return image
 
 
+def management_group_subject(name: str) -> str:
+    return f"Gerenciador de Clientes — {name}"[:GROUP_SUBJECT_MAX_LENGTH].rstrip()
+
+
 def create_management_group(key: str, subject: str, description: str, owner: str) -> str:
     result = request(
         f"/group/create/{quote(key, safe='')}",
@@ -134,20 +138,33 @@ def create_management_group(key: str, subject: str, description: str, owner: str
     return group_id
 
 
-def participates_in_group(key: str, group_id: str) -> bool:
+def participating_groups(key: str) -> dict[str, str | None]:
     groups = request(
         f"/group/fetchAllGroups/{quote(key, safe='')}?getParticipants=false",
         timeout_seconds=GROUP_LIST_TIMEOUT_SECONDS,
     )
     if not isinstance(groups, list):
         raise EvolutionUnavailable("Unexpected Evolution group list")
-    ids = []
+    subjects = {}
     for group in groups:
         jid = group.get("id") if isinstance(group, dict) else None
         if not isinstance(jid, str) or not GROUP_JID.fullmatch(jid):
             raise EvolutionUnavailable("Unexpected Evolution group in list")
-        ids.append(jid)
-    return group_id in ids
+        subject = group.get("subject")
+        subjects[jid] = subject if isinstance(subject, str) else None
+    return subjects
+
+
+def group_is_accessible(key: str, group_id: str) -> bool:
+    payload = request(
+        f"/group/findGroupInfos/{quote(key, safe='')}?{urlencode({'groupJid': group_id})}",
+        missing_allowed=True,
+    )
+    if payload is None:
+        return False
+    if not isinstance(payload, dict) or payload.get("id") != group_id:
+        raise EvolutionUnavailable("Unexpected Evolution group lookup response")
+    return True
 
 
 def send_group_text(key: str, group_id: str, text: str) -> str:
