@@ -42,4 +42,4 @@ Na Vercel, configure `FOLLOWUP_ADMIN_API_KEY` como variável de ambiente do serv
 
 ## Área do vendedor
 
-No menu do vendedor, selecione **Gerar senha** ou **Gerar nova senha**. A senha de oito dígitos aparece no diálogo com o botão **Copiar senha**. A troca encerra as sessões anteriores. Na página inicial, clique na área do QR Code para abrir `/seller/login`. Com as credenciais recebidas, o vendedor entra e vê o QR Code automaticamente. Se já estiver conectado, a tela confirma a conexão.
+No menu do vendedor, selecione **Gerar senha** ou **Gerar nova senha**. O diálogo exibe apenas a senha de oito dígitos, com o botão **Copiar senha**. A troca encerra as sessões anteriores. Na página inicial, clique na área do QR Code para abrir `/seller/login` e entre com o nome cadastrado e a senha. O painel mostra o nome sem acentos, e o formulário aceita o nome com ou sem acentos. O QR Code aparece automaticamente. Se já estiver conectado, a tela confirma a conexão.

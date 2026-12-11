@@ -1,3 +1,6 @@
+import CheckCircleOutlineRounded from "@mui/icons-material/CheckCircleOutlineRounded";
+import QrCode2Rounded from "@mui/icons-material/QrCode2Rounded";
+import QrCodeScannerRounded from "@mui/icons-material/QrCodeScannerRounded";
 import Link from "next/link";
 import { useId } from "react";
 import type { ConnectionAction, ConnectionResult, ConnectionStatus } from "../connection-types";
@@ -18,7 +21,7 @@ const retryConnection = { label: retry.label, intent: "connect" } as const;
 const content: Record<CardStatus, CardContent> = {
   missing: {
     title: "Entre para acessar o QR Code",
-    description: "Use o usuário e a senha da sua conta.",
+    description: "Use seu nome e a senha da sua conta.",
   },
   loading: {
     title: "Verificando acesso",
@@ -99,6 +102,7 @@ export function ConnectionCard({ state, onAction, signedIn = false, loginOnPrevi
       {(status === "expired" || status === "missing") && <Link href="/seller/login">Entrar na área do vendedor</Link>}
       {action && onAction && (
         <button type="button" className={styles.action} onClick={() => onAction(action.intent)}>
+          {action.intent === "connect" && <QrCodeScannerRounded fontSize="small" />}
           {action.label}
         </button>
       )}
@@ -115,7 +119,7 @@ function ConnectionPreview({ qrImage, connected, loginOnPreview }: {
     <img className={styles.qrImage} src={qrImage} alt="QR Code para conectar o WhatsApp" />
   ) : (
     <span className={styles.icon} data-connected={connected} aria-hidden="true">
-      {connected ? "✓" : <span className={styles.scanIcon} />}
+      {connected ? <CheckCircleOutlineRounded fontSize="large" /> : <QrCode2Rounded fontSize="large" />}
     </span>
   );
   const props = { className: styles.preview, "data-has-qr": Boolean(qrImage) };

@@ -8,6 +8,7 @@ from app.passwords import (
     SESSION_SECONDS,
     bearer_digest,
     check_login_limit,
+    check_login_total,
     hash_password,
     verify_password,
 )
@@ -41,6 +42,7 @@ def login(email: str, password: str) -> str | None:
     except ValueError:
         return None
 
+    check_login_total("admin")
     check_login_limit("admin", email)
     with connect() as connection:
         admin = connection.execute(

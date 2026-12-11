@@ -1,3 +1,4 @@
+import hashlib
 import re
 import secrets
 from threading import BoundedSemaphore
@@ -20,10 +21,14 @@ class PasswordBusy(RuntimeError):
     pass
 
 
-def check_login_limit(scope: str, identifier: str) -> None:
+def check_login_total(scope: str) -> None:
     if not allow_request(f"followup:{scope}:login:total", 60, 60):
         raise PasswordBusy
-    if not allow_request(f"followup:{scope}:login:{token_hash(identifier).hex()}", 8, 300):
+
+
+def check_login_limit(scope: str, identifier: str) -> None:
+    digest = hashlib.sha256(identifier.encode("utf-8")).hexdigest()
+    if not allow_request(f"followup:{scope}:login:{digest}", 8, 300):
         raise PasswordBusy
 
 

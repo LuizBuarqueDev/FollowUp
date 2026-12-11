@@ -8,20 +8,20 @@ type SellerActionState = { message?: string };
 const unavailable = "A área do vendedor está indisponível. Tente novamente.";
 
 export async function loginSellerAction(_state: SellerActionState, form: FormData): Promise<SellerActionState> {
-  const username = form.get("username");
+  const name = form.get("name");
   const password = form.get("password");
-  if (typeof username !== "string" || typeof password !== "string" || !username.trim() || !password) {
-    return { message: "Informe seu usuário e sua senha." };
+  if (typeof name !== "string" || typeof password !== "string" || !name.trim() || !password) {
+    return { message: "Informe seu nome e sua senha." };
   }
 
   try {
     const session = await accountRequest<{ session_token: string; max_age: number }>("seller", "session", {
-      method: "POST", body: { username: username.trim(), password },
+      method: "POST", body: { name: name.trim(), password },
     });
     await sellerSession.set(session.session_token, session.max_age);
   } catch (error) {
     if (error instanceof AccountApiError) {
-      if (error.status === 401 || error.status === 422) return { message: "Usuário ou senha inválidos." };
+      if (error.status === 401 || error.status === 422) return { message: "Nome ou senha inválidos." };
       if (error.status === 429) return { message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
     }
     return { message: unavailable };

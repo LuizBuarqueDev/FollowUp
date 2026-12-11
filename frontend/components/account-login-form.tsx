@@ -10,6 +10,10 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
+import EmailOutlined from "@mui/icons-material/EmailOutlined";
+import LockOutlined from "@mui/icons-material/LockOutlined";
+import LoginRounded from "@mui/icons-material/LoginRounded";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 import { AccountBrand } from "./account-brand";
@@ -40,13 +44,21 @@ export function AccountLoginForm({ account, loginAction }: {
           </Box>
 
           <Stack component="form" action={submit} spacing={2}>
-            <TextField type={admin ? "email" : "text"} name={admin ? "email" : "username"}
-              label={admin ? "E-mail" : "Usuário"} autoComplete="username" required
-              slotProps={{ htmlInput: { maxLength: admin ? 254 : 32, autoCapitalize: "none" } }} />
+            <TextField type={admin ? "email" : "text"} name={admin ? "email" : "name"}
+              label={admin ? "E-mail" : "Nome do vendedor"} autoComplete="username" required
+              slotProps={{
+                htmlInput: { maxLength: admin ? 254 : 120, autoCapitalize: "none" },
+                input: { startAdornment: (
+                  <InputAdornment position="start">
+                    {admin ? <EmailOutlined fontSize="small" /> : <BadgeOutlined fontSize="small" />}
+                  </InputAdornment>
+                ) },
+              }} />
             <TextField type={showPassword ? "text" : "password"} name="password" label="Senha"
               autoComplete="current-password" required slotProps={{
                 htmlInput: { maxLength: 128 },
                 input: {
+                  startAdornment: <InputAdornment position="start"><LockOutlined fontSize="small" /></InputAdornment>,
                   endAdornment: (
                     <InputAdornment position="end">
                       <IconButton edge="end" onClick={() => setShowPassword((visible) => !visible)}
@@ -58,7 +70,9 @@ export function AccountLoginForm({ account, loginAction }: {
                 },
               }} />
             {state.message && <Alert severity="error">{state.message}</Alert>}
-            <Button variant="contained" size="large" type="submit" loading={pending}>Entrar</Button>
+            <Button variant="contained" size="large" type="submit" startIcon={<LoginRounded />} loading={pending}>
+              Entrar
+            </Button>
           </Stack>
         </Stack>
       </Paper>

@@ -45,13 +45,13 @@ O servidor Next.js envia `X-FollowUp-Admin-Key` em todas as chamadas. Após o lo
 | --- | --- |
 | `POST /v1/admin/session` | Recebe `email` e `password` e retorna `session_token` e `max_age`. O login aplica limite global e por e-mail. |
 | `DELETE /v1/admin/session` | Revoga a sessão autenticada e retorna `204`. |
-| `GET /v1/admin/sellers` | Retorna `admin_email`, `items` e `total`. Aceita `status`, `limit` e `offset`. |
-| `POST /v1/admin/sellers` | Recebe `name`, cria o vendedor e retorna `201` com `id`. |
+| `GET /v1/admin/sellers` | Retorna `admin_email`, `items` e `total`. Aceita `status`, `limit` e `offset`. Cada item inclui `name` e `has_password`. |
+| `POST /v1/admin/sellers` | Recebe `name`, salva o nome sem acentos e retorna `201` com `id`. Retorna `409` se o nome normalizado já estiver em uso por conta ativa ou desativada. |
 | `PATCH /v1/admin/sellers/{id}` | Recebe `status` como `active` ou `disabled` e retorna `204`. |
 | `DELETE /v1/admin/sellers/{id}` | Arquiva a conta, preserva os registros e retorna `204`. |
-| `POST /v1/admin/sellers/{id}/password` | Gera senha de oito dígitos para vendedor ativo ou desativado. Retorna `username` e `password` (texto, incluindo zeros iniciais) apenas nessa resposta e revoga as credenciais anteriores. |
+| `POST /v1/admin/sellers/{id}/password` | Gera senha de oito dígitos para vendedor ativo ou desativado. Retorna apenas `password` (texto, incluindo zeros iniciais) nessa resposta e revoga as credenciais anteriores. |
 
-Desativar ou arquivar revoga as sessões e os links antigos ainda válidos na mesma transação. Reativar permite que o vendedor entre novamente. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login. A lista de vendedores retorna `username` e `has_password`.
+Desativar ou arquivar revoga as sessões e os links antigos ainda válidos na mesma transação. Reativar permite que o vendedor entre novamente. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login.
 
 ## Área do vendedor
 
@@ -59,8 +59,8 @@ O servidor Next.js usa a mesma chave de serviço. A sessão do vendedor fica em 
 
 | Método e rota | Resultado |
 | --- | --- |
-| `POST /v1/seller/session` | Recebe `username` e `password`. Retorna `session_token` e `max_age` para vendedor ativo. |
-| `GET /v1/seller/session` | Retorna `name` e `username` da conta autenticada. |
+| `POST /v1/seller/session` | Recebe `name` e `password`. O nome ignora acentos, diferenças entre maiúsculas e minúsculas e espaços nas extremidades. Retorna `session_token` e `max_age` para vendedor ativo. |
+| `GET /v1/seller/session` | Retorna `name` da conta autenticada. |
 | `DELETE /v1/seller/session` | Revoga a sessão do vendedor e retorna `204`. |
 | `GET` e `POST /v1/seller/connection` | Consultam o estado ou iniciam a conexão por QR Code da conta autenticada. |
 

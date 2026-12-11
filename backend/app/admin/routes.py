@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, SecretStr
 from app.admin import auth, seller_management
 from app.frontend_routes import FrontendRoute
 from app.seller_accounts import generate_password
-from app.sellers import SellerUnavailable, create_seller
+from app.sellers import SellerNameTaken, SellerUnavailable, create_seller
 
 router = APIRouter(prefix="/v1/admin", route_class=FrontendRoute)
 
@@ -63,6 +63,8 @@ def list_sellers(
 def add_seller(body: CreateSellerBody, _admin: Admin) -> dict:
     try:
         seller_id = create_seller(body.name)
+    except SellerNameTaken:
+        raise HTTPException(409, "Seller name already in use") from None
     except ValueError:
         raise HTTPException(422, "Invalid seller name") from None
     return {"id": seller_id}

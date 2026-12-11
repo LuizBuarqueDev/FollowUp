@@ -30,6 +30,6 @@ Após o deploy aplicar as migrações, crie o primeiro administrador no terminal
 python -m app.admin.bootstrap --email admin@example.invalid
 ```
 
-Abra `/admin/login` no endereço do frontend. Cada vendedor recebe um usuário único. No menu da conta, use **Gerar senha** ou **Gerar nova senha**. A senha tem oito dígitos e fica disponível para cópia apenas na emissão. Ao entrar em `/seller/login`, o vendedor ativo vê o QR Code automaticamente ou a confirmação de que já está conectado. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
+Abra `/admin/login` no endereço do frontend. O painel salva o nome que o vendedor usará para entrar sem acentos. Se o nome já estiver em uso, cadastre um nome que diferencie a conta, como o nome completo. No menu da conta, use **Gerar senha** ou **Gerar nova senha**. A janela mostra apenas a senha de oito dígitos e o botão de cópia. Ao entrar em `/seller/login`, o vendedor ativo vê o QR Code automaticamente ou a confirmação de que já está conectado. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
 
-teste auto deploy
+A migração de vendedores antigos remove os acentos e os códigos de acesso gerados. Se houver nomes iguais entre contas ativas e desativadas, a conta mais antiga mantém o nome e as demais recebem números ao final, como `Joao 2`. O painel exibe os nomes atualizados. As senhas, os vínculos e o histórico são preservados.

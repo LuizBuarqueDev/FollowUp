@@ -1,10 +1,16 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
+import ArchiveOutlined from "@mui/icons-material/ArchiveOutlined";
+import BlockRounded from "@mui/icons-material/BlockRounded";
+import CheckCircleOutlineRounded from "@mui/icons-material/CheckCircleOutlineRounded";
+import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
+import KeyOutlined from "@mui/icons-material/KeyOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
@@ -19,6 +25,11 @@ import type { Seller } from "../admin-types";
 export type SellerOperation = "disable" | "activate" | "archive" | "generatePassword";
 
 const statusText = { active: "Ativo", disabled: "Desativado", archived: "Arquivado" } as const;
+const statusIcon = {
+  active: <CheckCircleOutlineRounded />,
+  disabled: <BlockRounded />,
+  archived: <ArchiveOutlined />,
+};
 const connectionText: Record<Seller["connection_status"], string> = {
   idle: "Sem conexão",
   awaiting_scan: "Aguardando QR",
@@ -48,6 +59,7 @@ export function SellerTable({ items, onSelect }: {
   if (items.length === 0) {
     return (
       <Box sx={{ borderTop: 1, borderColor: "divider", py: 7, px: 2, textAlign: "center" }}>
+        <GroupsOutlined sx={{ color: "text.secondary", fontSize: 36, mb: 1 }} />
         <Typography component="p" sx={{ fontWeight: 700 }}>Nenhuma conta nesta lista</Typography>
         <Typography color="text.secondary" variant="body2" sx={{ mt: 0.75 }}>Escolha outro filtro ou cadastre um vendedor.</Typography>
       </Box>
@@ -74,13 +86,10 @@ export function SellerTable({ items, onSelect }: {
               <TableRow key={seller.id} hover>
                 <TableCell component="th" scope="row" sx={{ py: 1.5, overflowWrap: "anywhere" }}>
                   <Typography variant="body2" sx={{ fontWeight: 650 }}>{seller.name}</Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    {seller.username}
-                  </Typography>
                   {seller.phone_e164 && <Typography color="text.secondary" variant="caption">{seller.phone_e164}</Typography>}
                 </TableCell>
                 <TableCell>
-                  <Chip size="small" label={statusText[seller.status]} variant="outlined"
+                  <Chip size="small" label={statusText[seller.status]} variant="outlined" icon={statusIcon[seller.status]}
                     color={seller.status === "active" ? "success" : "default"} />
                 </TableCell>
                 <TableCell sx={desktopCell}>{seller.status === "active" ? connectionText[seller.connection_status] : "—"}</TableCell>
@@ -101,12 +110,19 @@ export function SellerTable({ items, onSelect }: {
       </TableContainer>
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
         <MenuItem onClick={() => select("generatePassword")}>
+          <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon>
           {menu?.seller.has_password ? "Gerar nova senha" : "Gerar senha"}
         </MenuItem>
         {active
-          ? <MenuItem onClick={() => select("disable")}>Desativar</MenuItem>
-          : <MenuItem onClick={() => select("activate")}>Reativar</MenuItem>}
-        <MenuItem sx={{ color: "error.main" }} onClick={() => select("archive")}>Excluir</MenuItem>
+          ? <MenuItem onClick={() => select("disable")}>
+              <ListItemIcon><BlockRounded fontSize="small" /></ListItemIcon>Desativar
+            </MenuItem>
+          : <MenuItem onClick={() => select("activate")}>
+              <ListItemIcon><CheckCircleOutlineRounded fontSize="small" /></ListItemIcon>Reativar
+            </MenuItem>}
+        <MenuItem sx={{ color: "error.main" }} onClick={() => select("archive")}>
+          <ListItemIcon><ArchiveOutlined fontSize="small" color="error" /></ListItemIcon>Excluir
+        </MenuItem>
       </Menu>
     </>
   );
