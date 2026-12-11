@@ -2,6 +2,11 @@ import os
 from urllib.parse import urlsplit
 
 
+def evolution_webhook_token() -> str | None:
+    token = os.getenv("FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN", "")
+    return token if len(token) >= 32 else None
+
+
 def frontend_origin() -> str | None:
     origin = os.getenv("FOLLOWUP_FRONTEND_ORIGIN", "").strip().rstrip("/")
     if not origin:

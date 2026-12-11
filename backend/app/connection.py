@@ -4,8 +4,7 @@ import psycopg
 from psycopg.errors import UniqueViolation
 
 from app import connection_cache, evolution
-from app.database import connect
-from app.group_worker import GROUP_NOTIFICATION_CHANNEL
+from app.database import APP_WORK_CHANNEL, connect
 
 
 class AccessError(RuntimeError):
@@ -130,7 +129,7 @@ def synchronize(
             """,
             (seller_id, instance_id, paired_at),
         )
-        connection.execute("SELECT pg_notify(%s, '')", (GROUP_NOTIFICATION_CHANNEL,))
+        connection.execute("SELECT pg_notify(%s, '')", (APP_WORK_CHANNEL,))
     return {"status": status, "qr_code": qr}
 
 
