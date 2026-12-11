@@ -15,25 +15,67 @@ GROUP_DESCRIPTION = (
 logger = logging.getLogger(__name__)
 
 
-def defer(db, seller_id: UUID, state: str) -> None:
+class GroupReplacementUnavailable(RuntimeError):
+    pass
+
+
+def confirmed_owner(instance_key: str, phone: str) -> bool:
+    return evolution.instance_state(instance_key) == "open" and evolution.owner_phone(instance_key) == phone
+
+
+def replace_missing_group(db, seller_id: UUID) -> bool:
+    with db.transaction():
+        target = db.execute(
+            """
+            SELECT group_link.id, group_link.instance_id, group_link.provider_group_id,
+                   seller.phone_e164, instance.provider_instance_key
+            FROM management_groups AS group_link
+            JOIN sellers AS seller ON seller.id = group_link.seller_id
+            JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
+            WHERE seller.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
+                AND instance.connection_status = 'connected' AND group_link.archived_at IS NULL
+                AND group_link.state IN ('linked', 'complete', 'review_welcome')
+            FOR UPDATE OF seller, group_link
+            """,
+            (seller_id,),
+        ).fetchone()
+        if not target:
+            raise GroupReplacementUnavailable("Nenhum grupo vinculado elegível para substituição.")
+
+        group_link_id, instance_id, group_id, phone, instance_key = target
+        try:
+            if not confirmed_owner(instance_key, phone):
+                raise GroupReplacementUnavailable("O Evolution não confirmou a conexão do titular.")
+            if evolution.participates_in_group(instance_key, group_id):
+                print("O vendedor ainda participa do grupo vinculado. O vínculo foi mantido.")
+                return False
+        except evolution.EvolutionUnavailable as error:
+            raise GroupReplacementUnavailable(f"Falha ao verificar o grupo no Evolution ({error}).") from None
+
+        db.execute("UPDATE management_groups SET archived_at = now() WHERE id = %s", (group_link_id,))
+        db.execute("INSERT INTO management_groups (seller_id, instance_id) VALUES (%s, %s)", (seller_id, instance_id))
+    return True
+
+
+def defer(db, group_link_id: UUID, state: str) -> None:
     db.execute(
         """
         UPDATE management_groups SET state = %s, next_attempt_at = now() + interval '1 minute'
-        WHERE seller_id = %s
+        WHERE id = %s
         """,
-        (state, seller_id),
+        (state, group_link_id),
     )
 
 
-def advance(db, seller_id: UUID, state: str) -> bool:
+def advance(db, group_link_id: UUID, state: str) -> bool:
     creating = state == "pending"
     in_flight = "creating" if creating else "sending"
     review = "review_create" if creating else "review_welcome"
 
     # Commit the intention before issuing any request that changes WhatsApp.
     reserved = db.execute(
-        "UPDATE management_groups SET state = %s WHERE seller_id = %s AND state = %s RETURNING id",
-        (in_flight, seller_id, state),
+        "UPDATE management_groups SET state = %s WHERE id = %s AND archived_at IS NULL AND state = %s RETURNING id",
+        (in_flight, group_link_id, state),
     ).fetchone()
     if not reserved:
         return False
@@ -45,23 +87,23 @@ def advance(db, seller_id: UUID, state: str) -> bool:
             FROM management_groups AS group_link
             JOIN sellers AS seller ON seller.id = group_link.seller_id
             JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-            WHERE seller.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
+            WHERE group_link.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
                 AND instance.connection_status = 'connected'
             FOR UPDATE OF seller
             """,
-            (seller_id,),
+            (group_link_id,),
         ).fetchone()
         if not target:
-            defer(db, seller_id, state)
+            defer(db, group_link_id, state)
             return False
         name, phone, instance_key, group_id = target
 
         try:
-            connected = evolution.instance_state(instance_key) == "open" and evolution.owner_phone(instance_key) == phone
+            connected = confirmed_owner(instance_key, phone)
         except evolution.EvolutionUnavailable:
             connected = False
         if not connected:
-            defer(db, seller_id, state)
+            defer(db, group_link_id, state)
             return False
 
         try:
@@ -70,8 +112,8 @@ def advance(db, seller_id: UUID, state: str) -> bool:
                     instance_key, f"Gerenciador de Clientes — {name}", GROUP_DESCRIPTION, phone,
                 )
                 db.execute(
-                    "UPDATE management_groups SET provider_group_id = %s, state = 'linked' WHERE seller_id = %s",
-                    (group_id, seller_id),
+                    "UPDATE management_groups SET provider_group_id = %s, state = 'linked' WHERE id = %s",
+                    (group_id, group_link_id),
                 )
             else:
                 days = db.execute("SELECT default_followup_days FROM global_settings WHERE singleton").fetchone()[0]
@@ -82,21 +124,26 @@ def advance(db, seller_id: UUID, state: str) -> bool:
                 )
                 message_id = evolution.send_group_text(instance_key, group_id, text)
                 db.execute(
-                    "UPDATE management_groups SET welcome_message_id = %s, state = 'complete' WHERE seller_id = %s",
-                    (message_id, seller_id),
+                    "UPDATE management_groups SET welcome_message_id = %s, state = 'complete' WHERE id = %s",
+                    (message_id, group_link_id),
                 )
         except evolution.EvolutionUnavailable:
-            db.execute("UPDATE management_groups SET state = %s WHERE seller_id = %s", (review, seller_id))
+            db.execute("UPDATE management_groups SET state = %s WHERE id = %s", (review, group_link_id))
             logger.warning("Management group requires review (%s)", review)
             return False
     return True
 
 
-def run(seller_id: UUID | None = None) -> None:
+def run(seller_id: UUID | None = None, *, replace_missing: bool = False) -> None:
+    if replace_missing and seller_id is None:
+        raise GroupReplacementUnavailable("A substituição exige o UUID de um vendedor.")
+
     with connect() as db:
         db.autocommit = True
         # A new worker can inspect interrupted intents only after the old session releases this lock.
         if not db.execute("SELECT pg_try_advisory_lock(%s, %s)", WORKER_LOCK).fetchone()[0]:
+            if seller_id is not None:
+                print("Outra execução está processando grupos.")
             return
 
         scope = (seller_id, seller_id)
@@ -104,12 +151,16 @@ def run(seller_id: UUID | None = None) -> None:
             """
             UPDATE management_groups
             SET state = CASE state WHEN 'creating' THEN 'review_create' ELSE 'review_welcome' END
-            WHERE state IN ('creating', 'sending') AND (%s::uuid IS NULL OR seller_id = %s)
+            WHERE archived_at IS NULL AND state IN ('creating', 'sending')
+                AND (%s::uuid IS NULL OR seller_id = %s)
             """,
             scope,
         ).rowcount
         if interrupted:
             logger.warning("Interrupted management group operations require review (%s)", interrupted)
+
+        if replace_missing and not replace_missing_group(db, seller_id):
+            return
 
         db.execute(
             """
@@ -118,34 +169,46 @@ def run(seller_id: UUID | None = None) -> None:
             JOIN whatsapp_instances AS instance ON instance.seller_id = seller.id
             WHERE seller.status = 'active' AND seller.phone_e164 IS NOT NULL
                 AND instance.connection_status = 'connected' AND (%s::uuid IS NULL OR seller.id = %s)
-            ON CONFLICT (seller_id) DO NOTHING
+            ON CONFLICT (seller_id) WHERE archived_at IS NULL DO NOTHING
             """,
             scope,
         )
         ready = db.execute(
             """
-            SELECT group_link.seller_id, group_link.state FROM management_groups AS group_link
+            SELECT group_link.id, group_link.state FROM management_groups AS group_link
             JOIN sellers AS seller ON seller.id = group_link.seller_id
             JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-            WHERE group_link.state IN ('pending', 'linked') AND group_link.next_attempt_at <= now()
+            WHERE group_link.archived_at IS NULL
+                AND group_link.state IN ('pending', 'linked') AND group_link.next_attempt_at <= now()
                 AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
                 AND instance.connection_status = 'connected' AND (%s::uuid IS NULL OR seller.id = %s)
             ORDER BY group_link.next_attempt_at, group_link.seller_id LIMIT %s
             """,
             (*scope, BATCH_SIZE),
         ).fetchall()
-        for candidate_id, state in ready:
-            advanced = advance(db, candidate_id, state)
+        for group_link_id, state in ready:
+            advanced = advance(db, group_link_id, state)
             if advanced and state == "pending":
-                advance(db, candidate_id, "linked")
+                advance(db, group_link_id, "linked")
+
+        if seller_id is not None:
+            current = db.execute(
+                "SELECT state FROM management_groups WHERE seller_id = %s AND archived_at IS NULL",
+                (seller_id,),
+            ).fetchone()
+            print("Estado do grupo =", current[0] if current else "sem vínculo elegível")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Provision management groups for connected sellers")
     parser.add_argument("--seller-id", type=UUID)
+    parser.add_argument("--replace-missing", action="store_true", help="Substituir o grupo que o vendedor deixou")
     args = parser.parse_args()
     try:
-        run(args.seller_id)
+        run(args.seller_id, replace_missing=args.replace_missing)
+    except GroupReplacementUnavailable as error:
+        logger.error("%s", error)
+        raise SystemExit(1) from None
     except psycopg.Error as error:
         logger.error("Management group processing failed (%s)", type(error).__name__)
         raise SystemExit(1) from None

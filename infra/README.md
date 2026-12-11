@@ -49,6 +49,14 @@ O piloto precisa confirmar que o Evolution v2.3.8 e o WhatsApp aceitam criar o g
 
 Se a execução sinalizar `review_create` ou `review_welcome`, confira primeiro no WhatsApp se a operação ocorreu. O estado e os IDs podem ser consultados no PostgreSQL privado. Use a instância vinculada para conferir o identificador do grupo com o Evolution. O título sozinho pode coincidir com o de outro grupo. Encaminhe o caso para revisão com o resultado observado antes de qualquer reprocessamento.
 
+Se o vendedor saiu do grupo que aparece como `complete`, use o comando abaixo no terminal privado do `backend`, com o WhatsApp conectado. Troque `UUID_DO_VENDEDOR` pelo UUID copiado do painel.
+
+```sh
+python -m app.management_groups --seller-id UUID_DO_VENDEDOR --replace-missing
+```
+
+O executor mantém o vínculo enquanto o vendedor ainda participa do grupo. Se a lista do Evolution confirmar que ele saiu, o comando arquiva o vínculo anterior e provisiona outro grupo para o mesmo vendedor. A tarefa agendada continua usando o comando sem a opção de substituição.
+
 ## Backup e restauração
 
 No Coolify, configure uma tarefa em **Scheduled Tasks** para o container `postgres` com o comando `/usr/local/bin/followup-backup`. Para executar às 03h no horário de Brasília, use `0 6 * * *` se o servidor estiver em UTC. Execute a primeira tarefa manualmente e confira o caminho retornado. O tempo limite deve comportar os dois dumps. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).
