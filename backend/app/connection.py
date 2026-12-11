@@ -5,7 +5,6 @@ from psycopg.errors import UniqueViolation
 
 from app import connection_cache, evolution
 from app.database import connect
-from app.sellers import token_hash
 
 
 class AccessError(RuntimeError):
@@ -14,31 +13,32 @@ class AccessError(RuntimeError):
         self.status = status
 
 
-def check_token(connection: psycopg.Connection, digest: bytes, seller_id: UUID) -> None:
-    row = connection.execute(
-        "SELECT 1 FROM connection_tokens WHERE token_hash = %s AND seller_id = %s "
-        "AND revoked_at IS NULL AND expires_at > clock_timestamp()",
-        (digest, seller_id),
-    ).fetchone()
-    if not row:
-        raise AccessError(401, "Invalid connection link")
+def credential_owner(connection: psycopg.Connection, digest: bytes, *, session: bool) -> UUID | None:
+    if session:
+        query = "SELECT seller_id FROM seller_sessions WHERE token_hash = %s AND expires_at > clock_timestamp()"
+    else:
+        query = (
+            "SELECT seller_id FROM connection_tokens WHERE token_hash = %s "
+            "AND revoked_at IS NULL AND expires_at > clock_timestamp()"
+        )
+    row = connection.execute(query, (digest,)).fetchone()
+    return row[0] if row else None
 
 
-def lock_seller(connection: psycopg.Connection, digest: bytes) -> tuple[UUID, str | None]:
-    token = connection.execute(
-        "SELECT seller_id FROM connection_tokens WHERE token_hash = %s "
-        "AND revoked_at IS NULL AND expires_at > clock_timestamp()",
-        (digest,),
-    ).fetchone()
-    if not token:
-        raise AccessError(401, "Invalid connection link")
+def check_credential(connection: psycopg.Connection, digest: bytes, seller_id: UUID, *, session: bool) -> None:
+    if credential_owner(connection, digest, session=session) != seller_id:
+        raise AccessError(401, "Invalid connection credential")
 
-    seller_id = token[0]
+
+def lock_seller(connection: psycopg.Connection, digest: bytes, *, session: bool) -> tuple[UUID, str | None]:
+    seller_id = credential_owner(connection, digest, session=session)
+    if not seller_id:
+        raise AccessError(401, "Invalid connection credential")
     seller = connection.execute(
         "SELECT status, phone_e164 FROM sellers WHERE id = %s FOR UPDATE",
         (seller_id,),
     ).fetchone()
-    check_token(connection, digest, seller_id)
+    check_credential(connection, digest, seller_id, session=session)
     if not seller or seller[0] != "active":
         raise AccessError(403, "Seller access disabled")
     return seller_id, seller[1]
@@ -118,22 +118,21 @@ def synchronize(
     return {"status": status, "qr_code": qr}
 
 
-def connection_status(token: str, *, start: bool) -> dict:
-    digest = token_hash(token)
+def connection_status(digest: bytes, *, start: bool, session: bool) -> dict:
     with connect() as connection:
-        seller_id, current_phone = lock_seller(connection, digest)
+        seller_id, current_phone = lock_seller(connection, digest, session=session)
         if not connection_cache.limit_requests(seller_id):
             raise AccessError(429, "Connection rate limit exceeded")
         if not start:
             result = synchronize(connection, seller_id, current_phone, start=False)
-            check_token(connection, digest, seller_id)
+            check_credential(connection, digest, seller_id, session=session)
             return result
 
         reserve_instance(connection, seller_id)
 
     # Keep the reservation across provider timeouts, then serialize QR generation for this seller.
     with connect() as connection:
-        seller_id, current_phone = lock_seller(connection, digest)
+        seller_id, current_phone = lock_seller(connection, digest, session=session)
         result = synchronize(connection, seller_id, current_phone, start=True)
-        check_token(connection, digest, seller_id)
+        check_credential(connection, digest, seller_id, session=session)
         return result

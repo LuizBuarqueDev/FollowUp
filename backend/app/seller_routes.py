@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 
 from app import seller_accounts
-from app.config import frontend_origin
+from app.connection_routes import connection_response
 from app.frontend_routes import FrontendRoute
 from app.passwords import PASSWORD_MAX_LENGTH, SESSION_SECONDS, bearer_digest
 
@@ -49,11 +49,6 @@ def logout(digest: SellerDigest) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/connection-link")
-def create_link(digest: SellerDigest) -> dict:
-    if not frontend_origin():
-        raise HTTPException(503, "Frontend origin is missing")
-    link = seller_accounts.issue_own_link(digest)
-    if not link:
-        raise HTTPException(401, "Invalid seller session")
-    return {"url": link}
+@router.api_route("/connection", methods=["GET", "POST"])
+def connect(request: Request, response: Response) -> dict:
+    return connection_response(request, response, session=True)

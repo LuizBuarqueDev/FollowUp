@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountApiError, accountRequest } from "../../lib/server/account-api";
 import { sellerSession } from "../../lib/server/account-session";
 
-type SellerActionState = { message?: string; link?: string };
+type SellerActionState = { message?: string };
 const unavailable = "A área do vendedor está indisponível. Tente novamente.";
 
 export async function loginSellerAction(_state: SellerActionState, form: FormData): Promise<SellerActionState> {
@@ -41,22 +41,4 @@ export async function logoutSellerAction(_state: SellerActionState, _form: FormD
   }
   await sellerSession.clear();
   redirect("/seller/login");
-}
-
-export async function issueSellerLinkAction(_state: SellerActionState, _form: FormData): Promise<SellerActionState> {
-  const token = await sellerSession.read();
-  if (!token) redirect("/seller/login");
-
-  try {
-    const result = await accountRequest<{ url: string }>("seller", "connection-link", {
-      method: "POST", token,
-    });
-    return { link: result.url };
-  } catch (error) {
-    if (error instanceof AccountApiError && error.status === 401) {
-      await sellerSession.clear();
-      redirect("/seller/login");
-    }
-    return { message: "Não foi possível gerar o link. Tente novamente." };
-  }
 }

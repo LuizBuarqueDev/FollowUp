@@ -45,9 +45,9 @@ export async function logoutAction(_state: ActionState, _form: FormData): Promis
 
 type SellerAction =
   | { kind: "create"; name: string }
-  | { kind: "disable" | "activate" | "archive" | "issueLink" | "generatePassword"; sellerId: string };
+  | { kind: "disable" | "activate" | "archive" | "generatePassword"; sellerId: string };
 
-type SellerResult = { ok: true; link?: string; credentials?: { username: string; password: string } }
+type SellerResult = { ok: true; credentials?: { username: string; password: string } }
   | { ok: false; message: string };
 
 export async function manageSellerAction(action: SellerAction): Promise<SellerResult> {
@@ -72,12 +72,6 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
           });
           revalidatePath("/admin");
           return { ok: true, credentials };
-        }
-        case "issueLink": {
-          const result = await accountRequest<{ url: string }>("admin", `${path}/connection-link`, {
-            method: "POST", token, body: {},
-          });
-          return { ok: true, link: result.url };
         }
         case "archive":
           await accountRequest<void>("admin", path, { method: "DELETE", token });

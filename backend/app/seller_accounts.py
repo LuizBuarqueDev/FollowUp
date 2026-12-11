@@ -4,7 +4,7 @@ from uuid import UUID
 
 from app.database import connect
 from app.passwords import SESSION_SECONDS, check_login_limit, hash_password, verify_password
-from app.sellers import SellerUnavailable, issue_locked_link, revoke_links, token_hash
+from app.sellers import SellerUnavailable, revoke_links, token_hash
 
 username_pattern = re.compile(r"vendedor-[1-9][0-9]{0,18}")
 
@@ -14,19 +14,25 @@ def revoke_sessions(connection, seller_id: UUID) -> None:
 
 
 def generate_password(seller_id: UUID) -> dict[str, str]:
-    password = secrets.token_urlsafe(18)
-    digest = hash_password(password)
     with connect() as connection:
         seller = connection.execute(
-            "UPDATE sellers SET password_hash = %s WHERE id = %s AND status <> 'archived' RETURNING username",
-            (digest, seller_id),
+            "SELECT username, password_hash FROM sellers WHERE id = %s AND status <> 'archived' FOR UPDATE",
+            (seller_id,),
         ).fetchone()
         if not seller:
             raise SellerUnavailable("Seller is missing or archived")
 
+        username, previous_hash = seller
+        password = f"{secrets.randbelow(10**8):08d}"
+        while previous_hash and verify_password(previous_hash, password):
+            password = f"{secrets.randbelow(10**8):08d}"
+        connection.execute(
+            "UPDATE sellers SET password_hash = %s WHERE id = %s",
+            (hash_password(password), seller_id),
+        )
         revoke_sessions(connection, seller_id)
         revoke_links(connection, seller_id)
-        return {"username": seller[0], "password": password}
+        return {"username": username, "password": password}
 
 
 def login(username: str, password: str) -> str | None:
@@ -72,24 +78,3 @@ def logout(digest: bytes) -> bool:
             "DELETE FROM seller_sessions WHERE token_hash = %s AND expires_at > clock_timestamp() RETURNING 1",
             (digest,),
         ).fetchone() is not None
-
-
-def issue_own_link(digest: bytes) -> str | None:
-    with connect() as connection:
-        session = connection.execute(
-            "SELECT seller_id FROM seller_sessions WHERE token_hash = %s AND expires_at > clock_timestamp()",
-            (digest,),
-        ).fetchone()
-        if not session:
-            return None
-
-        seller_id = session[0]
-        seller = connection.execute("SELECT status FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)).fetchone()
-        session = connection.execute(
-            "SELECT 1 FROM seller_sessions WHERE token_hash = %s AND expires_at > clock_timestamp()",
-            (digest,),
-        ).fetchone()
-        if not seller or seller[0] != "active" or not session:
-            return None
-
-        return issue_locked_link(connection, seller_id, 30)

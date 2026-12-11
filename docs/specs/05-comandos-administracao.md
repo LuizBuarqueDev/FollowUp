@@ -19,7 +19,7 @@ Os dias devem ser inteiros positivos dentro do limite aceito pelo backend. A ref
 
 ## Operação administrativa
 
-O painel autenticado começa em `FU-03` com o ciclo de vida dos vendedores e a emissão de links. Em `FU-08`, completar as configurações de prazo global e de modelos, o gerenciamento de instâncias e a consulta de falhas de envio. A operação registra e revoga o consentimento por vendedor e cliente. Deve guardar a origem e a data da autorização com uma referência mínima de evidência e verificar o efeito da revogação sobre o agendamento. O formato operacional do registro deve ser validado antes de usar contatos reais.
+O painel autenticado começa em `FU-03` com o ciclo de vida dos vendedores e a geração de senhas. Em `FU-08`, completar as configurações de prazo global e de modelos, o gerenciamento de instâncias e a consulta de falhas de envio. A operação registra e revoga o consentimento por vendedor e cliente. Deve guardar a origem e a data da autorização com uma referência mínima de evidência e verificar o efeito da revogação sobre o agendamento. O formato operacional do registro deve ser validado antes de usar contatos reais.
 
 ## Critérios de aceite
 
@@ -27,4 +27,4 @@ O painel autenticado começa em `FU-03` com o ciclo de vida dos vendedores e a e
 | --- | --- |
 | CMD-01 | Executar os seis comandos pelo grupo vinculado e conferir as respostas e os registros alterados no escopo correto. |
 | CMD-02 | Repetir um evento de `ADIAR` e verificar uma única alteração. Testar ausência de referência, referência de outro vendedor e valor de dias inválido sem alteração de registros. |
-| ADM-01 | Com credencial administrativa, configurar prazo e modelo, desativar e reativar vendedor, emitir link e consultar estado da instância e falhas de envio. Verificar que a credencial de conexão do vendedor é recusada nessas operações. |
+| ADM-01 | Com credencial administrativa, configurar prazo e modelo, desativar e reativar vendedor, gerar senha e consultar estado da instância e falhas de envio. Verificar que a sessão do vendedor é recusada nessas operações. |

@@ -12,16 +12,11 @@ Em `FU-01`, `GET /health` e `HEAD /health` confirmam que o FastAPI responde pelo
 
 ## Cadastro e conexão em FU-02
 
-Configure `FOLLOWUP_FRONTEND_ORIGIN` no backend com a origem do frontend, por exemplo `https://followup-exemplo.vercel.app`. A mesma origem determina os links emitidos e a permissão de CORS. A configuração local usa `http://localhost:3000`.
-
-No terminal privado do container `backend`, cadastre um vendedor e emita um link para o ID retornado.
+Os vendedores são cadastrados no painel. Para cadastrar pelo terminal privado do container `backend`, use:
 
 ```sh
 python -m app.sellers create --name "Vendedor de teste"
-python -m app.sellers issue-link <ID_DO_VENDEDOR> --ttl-minutes 30
 ```
-
-O link é exibido no terminal para envio privado ao destinatário. A emissão de um novo link revoga os anteriores ainda válidos daquele vendedor. A aplicação guarda o hash e a validade da credencial no PostgreSQL.
 
 O container aplica as migrações pendentes em ordem antes de iniciar o FastAPI. As migrações registradas em `schema_migrations` são preservadas nos backups do banco da aplicação. Confira o [contrato público de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
 
@@ -35,4 +30,4 @@ Após o deploy aplicar as migrações, crie o primeiro administrador no terminal
 python -m app.admin.bootstrap --email admin@example.invalid
 ```
 
-Abra `/admin/login` no endereço do frontend. Cada vendedor, inclusive um cadastro anterior, recebe um usuário único. No menu da conta, use **Gerar senha** para criar o acesso ou **Gerar nova senha** para substituí-lo. O painel exibe a senha apenas na emissão. O vendedor ativo usa `/seller/login` para entrar e gerar o próprio link. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
+Abra `/admin/login` no endereço do frontend. Cada vendedor recebe um usuário único. No menu da conta, use **Gerar senha** ou **Gerar nova senha**. A senha tem oito dígitos e fica disponível para cópia apenas na emissão. Ao entrar em `/seller/login`, o vendedor ativo vê o QR Code automaticamente ou a confirmação de que já está conectado. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).

@@ -1,5 +1,4 @@
 import logging
-import re
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -8,22 +7,25 @@ from redis.exceptions import RedisError
 from app.connection import AccessError, connection_status
 from app.connection_cache import RATE_WINDOW_SECONDS
 from app.evolution import EvolutionUnavailable
+from app.passwords import bearer_digest
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-authorization = re.compile(r"Bearer ([A-Za-z0-9_-]{43})", re.IGNORECASE | re.ASCII)
 
 
 @router.api_route("/v1/connection", methods=["GET", "POST"])
 def connect(request: Request, response: Response) -> dict:
+    return connection_response(request, response, session=False)
+
+
+def connection_response(request: Request, response: Response, *, session: bool) -> dict:
     headers = {"Cache-Control": "no-store"}
-    credentials = request.headers.getlist("authorization")
-    match = authorization.fullmatch(credentials[0]) if len(credentials) == 1 else None
-    if not match:
-        raise HTTPException(401, "Invalid connection link", headers={**headers, "WWW-Authenticate": "Bearer"})
+    digest = bearer_digest(request.headers.getlist("authorization"))
+    if not digest:
+        raise HTTPException(401, "Invalid connection credential", headers={**headers, "WWW-Authenticate": "Bearer"})
 
     try:
-        result = connection_status(match[1], start=request.method == "POST")
+        result = connection_status(digest, start=request.method == "POST", session=session)
     except AccessError as error:
         if error.status == 401:
             headers["WWW-Authenticate"] = "Bearer"

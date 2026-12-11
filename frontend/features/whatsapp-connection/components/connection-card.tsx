@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useId } from "react";
 import type { ConnectionAction, ConnectionResult, ConnectionStatus } from "../connection-types";
 import styles from "./connection-card.module.css";
@@ -12,11 +13,12 @@ type CardContent = {
 };
 
 const retry = { label: "Tentar novamente", intent: "refresh" } as const;
+const retryConnection = { label: retry.label, intent: "connect" } as const;
 
 const content: Record<CardStatus, CardContent> = {
   missing: {
-    title: "Abra seu link de conexão",
-    description: "Use o link individual enviado pela administração do FollowUp.",
+    title: "Entre para acessar o QR Code",
+    description: "Use o usuário e a senha da sua conta.",
   },
   loading: {
     title: "Verificando acesso",
@@ -24,7 +26,7 @@ const content: Record<CardStatus, CardContent> = {
   },
   expired: {
     title: "Link inválido ou expirado",
-    description: "Peça à administração do FollowUp um novo link de conexão.",
+    description: "Entre na área do vendedor para voltar a conectar seu WhatsApp.",
   },
   disabled: {
     title: "Acesso desativado",
@@ -65,29 +67,36 @@ const content: Record<CardStatus, CardContent> = {
   error: {
     title: "A conexão falhou",
     description: "Tente gerar o código novamente.",
-    action: { label: retry.label, intent: "connect" },
+    action: retryConnection,
   },
 };
 
-export function ConnectionCard({ state, onAction }: {
+export function ConnectionCard({ state, onAction, signedIn = false, loginOnPreview = false }: {
   state: CardState;
   onAction?: (action: ConnectionAction) => void;
+  signedIn?: boolean;
+  loginOnPreview?: boolean;
 }) {
   const titleId = useId();
   const qrImage = state.kind === "connection" ? state.connection.qr?.image : undefined;
   const status = state.kind === "connection" ? state.connection.status : state.kind;
   const displayStatus = status === "awaiting_scan" && !qrImage ? "preparingQr" : status;
-  const { title, description, action } = content[displayStatus];
+  const card: CardContent = signedIn && status === "expired"
+    ? { title: "Sessão expirada", description: "Entre novamente para continuar." }
+    : content[displayStatus];
+  const { title, description } = card;
+  const action = signedIn && (status === "unavailable" || status === "rateLimited") ? retryConnection : card.action;
 
   return (
     <section className={styles.card} aria-labelledby={titleId}>
-      <ConnectionPreview qrImage={qrImage} connected={status === "connected"} />
+      <ConnectionPreview qrImage={qrImage} connected={status === "connected"} loginOnPreview={loginOnPreview} />
 
       <div className={styles.copy} role="status" aria-live="polite" aria-atomic="true">
         <h2 id={titleId}>{title}</h2>
         <p>{description}</p>
       </div>
 
+      {(status === "expired" || status === "missing") && <Link href="/seller/login">Entrar na área do vendedor</Link>}
       {action && onAction && (
         <button type="button" className={styles.action} onClick={() => onAction(action.intent)}>
           {action.label}
@@ -97,16 +106,22 @@ export function ConnectionCard({ state, onAction }: {
   );
 }
 
-function ConnectionPreview({ qrImage, connected }: { qrImage?: string; connected: boolean }) {
-  return (
-    <div className={styles.preview} data-has-qr={Boolean(qrImage)}>
-      {qrImage ? (
-        <img className={styles.qrImage} src={qrImage} alt="QR Code para conectar o WhatsApp" />
-      ) : (
-        <span className={styles.icon} data-connected={connected} aria-hidden="true">
-          {connected ? "✓" : <span className={styles.scanIcon} />}
-        </span>
-      )}
-    </div>
+function ConnectionPreview({ qrImage, connected, loginOnPreview }: {
+  qrImage?: string;
+  connected: boolean;
+  loginOnPreview: boolean;
+}) {
+  const preview = qrImage ? (
+    <img className={styles.qrImage} src={qrImage} alt="QR Code para conectar o WhatsApp" />
+  ) : (
+    <span className={styles.icon} data-connected={connected} aria-hidden="true">
+      {connected ? "✓" : <span className={styles.scanIcon} />}
+    </span>
   );
+  const props = { className: styles.preview, "data-has-qr": Boolean(qrImage) };
+
+  if (loginOnPreview) {
+    return <Link {...props} href="/seller/login" aria-label="Entrar para acessar o QR Code">{preview}</Link>;
+  }
+  return <div {...props}>{preview}</div>;
 }

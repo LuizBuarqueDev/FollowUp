@@ -12,7 +12,7 @@ Na validação local da rota pública `/health`, `GET` e `HEAD` retornaram `200`
 | --- | --- | --- | --- |
 | `FU-01` | Definir Compose, versões, redes, persistência, limites e rotina de backup. Validar a stack localmente e implantar na VM com Coolify para homologação inicial. | Acesso à VM na etapa de implantação | [INF-01 a INF-03](specs/01-infraestrutura.md#critérios-de-aceite) |
 | `FU-02` | Criar cadastro mínimo de vendedor e emissão de link, implementar conexão e reconexão por QR com a página Next.js. | `FU-01` | [CON-01 a CON-04](specs/02-conexao.md#critérios-de-aceite) |
-| `FU-03` | Entregar painel de vendedores com login administrativo e completar o vínculo, o ciclo de vida, as migrações de propriedade e as verificações de isolamento. | `FU-02` | [VEN-01 e VEN-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
+| `FU-03` | Entregar painel de vendedores, senhas de exibição única e login com QR Code automático. Completar vínculo, ciclo de vida, propriedade e isolamento dos dados. | `FU-02` | [VEN-01 e VEN-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
 | `FU-04` | Provisionar grupo, registrar o vínculo e enviar instruções após a conexão. Validar o escopo de eventos autorizados. | `FU-03`, `VAL-01` e evidências de autoria da `VAL-02` | [GRP-01 e GRP-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
 | `FU-05` | Normalizar cartões encaminhados, deduplicar o cadastro e gravar o agendamento inicial junto ao contato. | `FU-04`, `VAL-02` | [CT-01 e CT-02](specs/03-vendedores-grupos-contatos.md#critérios-de-aceite) |
 | `FU-06` | Criar consulta e reserva de vencidos no backend e configurar a tarefa periódica no Coolify. Exercitar a execução com adaptador simulado. | `FU-05` | [AGE-01 e AGE-02](specs/04-agendamento-envio.md#critérios-de-aceite) |
@@ -34,7 +34,11 @@ O backend de `FU-02` implementa cadastro mínimo, emissão e revogação de link
 
 Em `FU-03`, o painel Material UI permite cadastrar, listar, desativar, reativar e arquivar vendedores e emitir links de conexão. O TypeScript e o empacotamento com o CLI da Vercel 68.9.0 passaram após a correção das propriedades do Material UI. No Chromium com FastAPI, PostgreSQL, Redis e Nginx locais, passaram o login, o fluxo de gerenciamento, a revogação imediata dos links e o logout. A API também foi verificada quanto ao limite de tentativas de login, à separação de credenciais e à preservação do vínculo da instância após arquivar. A publicação do painel depende do deploy corrigido, da configuração da chave de serviço e da criação do primeiro administrador. Os casos de aceite que usam clientes, grupos e histórico de envios seguem as dependências do roteiro.
 
-Ainda em `FU-03`, o painel emite senhas de vendedores com exibição única, e a área do vendedor permite emitir links da própria conta. Foram validados o build e o TypeScript, a migração de cadastros existentes, o isolamento de duas contas, o armazenamento de hash Argon2id e a revogação de sessões e links ao trocar a senha ou desativar a conta. O fluxo passou no Chromium com FastAPI, PostgreSQL, Redis e Nginx locais. A publicação dessa extensão e o teste com contas reais de WhatsApp seguem pendentes.
+Ainda em `FU-03`, o painel passou a emitir senhas de vendedores com exibição única. A migração de cadastros existentes, o armazenamento de hash Argon2id e a revogação de sessões foram validados.
+
+O fluxo atual de `FU-03` gera senhas de oito dígitos com botão de cópia e solicita o QR Code automaticamente após o login. A emissão de links foi removida. Links antigos seguem válidos até expirar ou serem revogados. O build, o TypeScript e o teste no Chromium com Evolution simulado passaram. Foram validados zeros à esquerda, a cópia da senha, a renovação do QR, o reaproveitamento de uma conexão aberta, o isolamento de duas contas e a revogação de sessões ao trocar a senha. A publicação dessa alteração e a homologação com contas reais de WhatsApp seguem pendentes.
+
+Em `FU-03`, a região do QR Code na página inicial abre o login do vendedor. O build passou e o Chromium confirmou a navegação por clique e teclado.
 
 ## Validações externas
 
