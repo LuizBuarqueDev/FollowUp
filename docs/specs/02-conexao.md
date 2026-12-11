@@ -4,7 +4,7 @@ Módulos 2 e 3 · Tarefa `FU-02`
 
 ## Fluxo
 
-1. O vendedor abre o link de conexão individual emitido pela operação. O backend identifica o vendedor por essa credencial temporária.
+1. O vendedor abre o link de conexão individual emitido pela operação ou pela própria área do vendedor autenticado. O backend identifica o vendedor por essa credencial temporária.
 2. Ao iniciar a conexão, o backend reserva um identificador estável para a instância do vendedor e cria ou recupera a instância correspondente no Evolution.
 3. A página exibe o QR Code retornado pelo backend, consulta o estado e solicita outro QR Code após a expiração. Após escanear, o vendedor vê a confirmação quando o backend confirmar a conexão e vincular o número.
 4. Se a sessão cair, o backend atualiza o estado. O vendedor pode reconectar a mesma instância com um link válido. A troca do número originalmente vinculado fica sob controle administrativo. Se o número já estiver em outro vínculo operacional, o backend recusa a nova associação e preserva o vínculo existente.

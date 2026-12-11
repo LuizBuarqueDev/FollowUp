@@ -1,8 +1,17 @@
 .header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   min-height: 84px;
   border-bottom: 1px solid var(--line);
+}
+
+.sellerLink {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-underline-offset: 0.2em;
 }
 
 .brand {

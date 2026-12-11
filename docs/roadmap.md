@@ -34,6 +34,8 @@ O backend de `FU-02` implementa cadastro mínimo, emissão e revogação de link
 
 Em `FU-03`, o painel Material UI permite cadastrar, listar, desativar, reativar e arquivar vendedores e emitir links de conexão. O TypeScript e o empacotamento com o CLI da Vercel 68.9.0 passaram após a correção das propriedades do Material UI. No Chromium com FastAPI, PostgreSQL, Redis e Nginx locais, passaram o login, o fluxo de gerenciamento, a revogação imediata dos links e o logout. A API também foi verificada quanto ao limite de tentativas de login, à separação de credenciais e à preservação do vínculo da instância após arquivar. A publicação do painel depende do deploy corrigido, da configuração da chave de serviço e da criação do primeiro administrador. Os casos de aceite que usam clientes, grupos e histórico de envios seguem as dependências do roteiro.
 
+Ainda em `FU-03`, o painel emite senhas de vendedores com exibição única, e a área do vendedor permite emitir links da própria conta. Foram validados o build e o TypeScript, a migração de cadastros existentes, o isolamento de duas contas, o armazenamento de hash Argon2id e a revogação de sessões e links ao trocar a senha ou desativar a conta. O fluxo passou no Chromium com FastAPI, PostgreSQL, Redis e Nginx locais. A publicação dessa extensão e o teste com contas reais de WhatsApp seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

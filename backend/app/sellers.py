@@ -36,13 +36,6 @@ def revoke_links(connection, seller_id: UUID) -> None:
 
 
 def issue_link(seller_id: UUID, ttl_minutes: int) -> str:
-    if not 1 <= ttl_minutes <= 1440:
-        raise ValueError("Link lifetime must be between 1 and 1440 minutes")
-    origin = frontend_origin()
-    if not origin:
-        raise ValueError("Set FOLLOWUP_FRONTEND_ORIGIN before issuing links")
-
-    token = secrets.token_urlsafe(32)
     with connect() as connection:
         seller = connection.execute(
             "SELECT status FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)
@@ -50,12 +43,23 @@ def issue_link(seller_id: UUID, ttl_minutes: int) -> str:
         if not seller or seller[0] != "active":
             raise SellerUnavailable("Seller is missing or inactive")
 
-        revoke_links(connection, seller_id)
-        connection.execute(
-            "INSERT INTO connection_tokens (token_hash, seller_id, expires_at) "
-            "VALUES (%s, %s, clock_timestamp() + make_interval(mins => %s))",
-            (token_hash(token), seller_id, ttl_minutes),
-        )
+        return issue_locked_link(connection, seller_id, ttl_minutes)
+
+
+def issue_locked_link(connection, seller_id: UUID, ttl_minutes: int) -> str:
+    if not 1 <= ttl_minutes <= 1440:
+        raise ValueError("Link lifetime must be between 1 and 1440 minutes")
+    origin = frontend_origin()
+    if not origin:
+        raise ValueError("Set FOLLOWUP_FRONTEND_ORIGIN before issuing links")
+
+    token = secrets.token_urlsafe(32)
+    revoke_links(connection, seller_id)
+    connection.execute(
+        "INSERT INTO connection_tokens (token_hash, seller_id, expires_at) "
+        "VALUES (%s, %s, clock_timestamp() + make_interval(mins => %s))",
+        (token_hash(token), seller_id, ttl_minutes),
+    )
 
     return f"{origin}/#{urlencode({'token': token})}"
 

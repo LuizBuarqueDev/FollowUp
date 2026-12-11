@@ -8,7 +8,9 @@ Aplicação Next.js com React e TypeScript. A página mostra o QR Code, consulta
 | --- | --- |
 | `app/` | Rotas, layout e variáveis de tema em `globals.css`. |
 | `components/` | Componentes compartilhados, como o cabeçalho. |
-| `features/admin/` | Login, painel de vendedores, ações e cliente da API executados no servidor. |
+| `features/admin/` | Painel de vendedores e ações administrativas. |
+| `features/seller-account/` | Área do vendedor com login e emissão de link de conexão. |
+| `lib/server/` | Cliente de contas e cookies de sessão compartilhados entre as áreas autenticadas. |
 | `features/whatsapp-connection/components/` | Instruções, painel e composição do fluxo de conexão. |
 | `features/whatsapp-connection/hooks/` | Leitura do link, estado da sessão, consultas periódicas e renovação do QR Code. |
 | `features/whatsapp-connection/services/` | Chamadas ao FastAPI e validação das respostas de conexão. |
@@ -34,6 +36,10 @@ Configure **Root Directory** como `frontend` e adicione `NEXT_PUBLIC_API_BASE_UR
 
 ## Painel administrativo
 
-O painel fica em `/admin`, com login em `/admin/login`. Ele usa Material UI com o App Router, um tema em `features/admin/components/admin-theme.tsx` e ações do Next.js para chamar o FastAPI no servidor.
+O painel fica em `/admin`, com login em `/admin/login`. As áreas autenticadas usam Material UI com o App Router, o tema em `components/account-theme.tsx` e ações do Next.js para chamar o FastAPI no servidor.
 
-Na Vercel, configure `FOLLOWUP_ADMIN_API_KEY` como variável de ambiente do servidor com o mesmo valor do Coolify. Se precisar apontar apenas as ações administrativas para outra origem da API, configure `FOLLOWUP_API_BASE_URL` no servidor. Por padrão, elas usam `NEXT_PUBLIC_API_BASE_URL`. Para criar o primeiro administrador, siga as [instruções do backend](../backend/README.md#administração-de-vendedores).
+Na Vercel, configure `FOLLOWUP_ADMIN_API_KEY` como variável de ambiente do servidor com o mesmo valor do Coolify. Para direcionar as ações de contas a outra origem da API, configure `FOLLOWUP_API_BASE_URL` no servidor. Por padrão, elas usam `NEXT_PUBLIC_API_BASE_URL`. Para criar o primeiro administrador, siga as [instruções do backend](../backend/README.md#administração-de-vendedores).
+
+## Área do vendedor
+
+No menu do vendedor no painel, selecione **Gerar senha** ou **Gerar nova senha**. Copie o usuário e a senha exibidos antes de fechar o diálogo. A senha nova revoga as sessões e links anteriores. Com as credenciais recebidas, o vendedor pode entrar em `/seller/login` e gerar o próprio link de conexão.

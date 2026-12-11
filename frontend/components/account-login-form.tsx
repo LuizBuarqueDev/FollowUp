@@ -12,12 +12,17 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
-import { loginAction } from "../actions";
-import { AdminBrand } from "./admin-brand";
+import { AccountBrand } from "./account-brand";
 
-export function LoginForm() {
+type LoginState = { message?: string };
+
+export function AccountLoginForm({ account, loginAction }: {
+  account: "admin" | "seller";
+  loginAction: (state: LoginState, form: FormData) => Promise<LoginState>;
+}) {
   const [state, submit, pending] = useActionState(loginAction, {});
   const [showPassword, setShowPassword] = useState(false);
+  const admin = account === "admin";
 
   return (
     <Box component="main" sx={{
@@ -26,15 +31,18 @@ export function LoginForm() {
     }}>
       <Paper variant="outlined" sx={{ width: "100%", maxWidth: 455, p: { xs: 3, sm: 5 }, borderRadius: 3 }}>
         <Stack spacing={3}>
-          <AdminBrand />
+          <AccountBrand admin={admin} />
           <Box>
-            <Typography component="h1" variant="h1">Acesso administrativo</Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}>Entre para gerenciar as contas dos vendedores.</Typography>
+            <Typography component="h1" variant="h1">{admin ? "Acesso administrativo" : "Área do vendedor"}</Typography>
+            <Typography color="text.secondary" sx={{ mt: 1 }}>
+              {admin ? "Entre para gerenciar as contas dos vendedores." : "Entre para gerar seu link de conexão do WhatsApp."}
+            </Typography>
           </Box>
 
           <Stack component="form" action={submit} spacing={2}>
-            <TextField type="email" name="email" label="E-mail" autoComplete="username" required
-              slotProps={{ htmlInput: { maxLength: 254 } }} />
+            <TextField type={admin ? "email" : "text"} name={admin ? "email" : "username"}
+              label={admin ? "E-mail" : "Usuário"} autoComplete="username" required
+              slotProps={{ htmlInput: { maxLength: admin ? 254 : 32, autoCapitalize: "none" } }} />
             <TextField type={showPassword ? "text" : "password"} name="password" label="Senha"
               autoComplete="current-password" required slotProps={{
                 htmlInput: { maxLength: 128 },

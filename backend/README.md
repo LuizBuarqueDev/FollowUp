@@ -35,4 +35,4 @@ Após o deploy aplicar as migrações, crie o primeiro administrador no terminal
 python -m app.admin.bootstrap --email admin@example.invalid
 ```
 
-Abra `/admin/login` no endereço do frontend. O painel permite gerenciar os vendedores e gerar links de conexão. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
+Abra `/admin/login` no endereço do frontend. Cada vendedor, inclusive um cadastro anterior, recebe um usuário único. No menu da conta, use **Gerar senha** para criar o acesso ou **Gerar nova senha** para substituí-lo. O painel exibe a senha apenas na emissão. O vendedor ativo usa `/seller/login` para entrar e gerar o próprio link. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).

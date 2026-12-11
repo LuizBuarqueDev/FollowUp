@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "./admin-types";
-import { AdminApiError, adminRequest } from "./services/admin-api";
-import { clearAdminSession, readAdminSession, setAdminSession } from "./services/admin-session";
+import { AccountApiError, accountRequest } from "../../lib/server/account-api";
+import { adminSession } from "../../lib/server/account-session";
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const unavailable = "O painel está indisponível no momento. Tente novamente.";
@@ -16,12 +16,12 @@ export async function loginAction(_state: ActionState, form: FormData): Promise<
     return { message: "Informe seu e-mail e sua senha." };
   }
   try {
-    const session = await adminRequest<{ session_token: string; max_age: number }>("session", {
+    const session = await accountRequest<{ session_token: string; max_age: number }>("admin", "session", {
       method: "POST", body: { email: email.trim(), password },
     });
-    await setAdminSession(session.session_token, session.max_age);
+    await adminSession.set(session.session_token, session.max_age);
   } catch (error) {
-    if (error instanceof AdminApiError) {
+    if (error instanceof AccountApiError) {
       if (error.status === 401 || error.status === 422) return { message: "E-mail ou senha inválidos." };
       if (error.status === 429) return { message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
     }
@@ -31,26 +31,27 @@ export async function loginAction(_state: ActionState, form: FormData): Promise<
 }
 
 export async function logoutAction(_state: ActionState, _form: FormData): Promise<ActionState> {
-  const token = await readAdminSession();
+  const token = await adminSession.read();
   if (token) {
     try {
-      await adminRequest<void>("session", { method: "DELETE", token });
+      await accountRequest<void>("admin", "session", { method: "DELETE", token });
     } catch (error) {
-      if (!(error instanceof AdminApiError && error.status === 401)) return { message: unavailable };
+      if (!(error instanceof AccountApiError && error.status === 401)) return { message: unavailable };
     }
   }
-  await clearAdminSession();
+  await adminSession.clear();
   redirect("/admin/login");
 }
 
 type SellerAction =
   | { kind: "create"; name: string }
-  | { kind: "disable" | "activate" | "archive" | "issueLink"; sellerId: string };
+  | { kind: "disable" | "activate" | "archive" | "issueLink" | "generatePassword"; sellerId: string };
 
-type SellerResult = { ok: true; link?: string } | { ok: false; message: string };
+type SellerResult = { ok: true; link?: string; credentials?: { username: string; password: string } }
+  | { ok: false; message: string };
 
 export async function manageSellerAction(action: SellerAction): Promise<SellerResult> {
-  const token = await readAdminSession();
+  const token = await adminSession.read();
   if (!token) redirect("/admin/login");
 
   try {
@@ -58,25 +59,32 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
       if (typeof action.name !== "string" || !action.name.trim() || action.name.trim().length > 120) {
         return { ok: false, message: "Informe um nome com até 120 caracteres." };
       }
-      await adminRequest<void>("sellers", { method: "POST", token, body: { name: action.name.trim() } });
+      await accountRequest<void>("admin", "sellers", { method: "POST", token, body: { name: action.name.trim() } });
     } else {
       if (!action || typeof action.sellerId !== "string" || !uuid.test(action.sellerId)) {
         return { ok: false, message: "Selecione um vendedor válido." };
       }
       const path = `sellers/${action.sellerId}`;
       switch (action.kind) {
+        case "generatePassword": {
+          const credentials = await accountRequest<{ username: string; password: string }>("admin", `${path}/password`, {
+            method: "POST", token,
+          });
+          revalidatePath("/admin");
+          return { ok: true, credentials };
+        }
         case "issueLink": {
-          const result = await adminRequest<{ url: string }>(`${path}/connection-link`, {
+          const result = await accountRequest<{ url: string }>("admin", `${path}/connection-link`, {
             method: "POST", token, body: {},
           });
           return { ok: true, link: result.url };
         }
         case "archive":
-          await adminRequest<void>(path, { method: "DELETE", token });
+          await accountRequest<void>("admin", path, { method: "DELETE", token });
           break;
         case "activate":
         case "disable":
-          await adminRequest<void>(path, {
+          await accountRequest<void>("admin", path, {
             method: "PATCH", token, body: { status: action.kind === "activate" ? "active" : "disabled" },
           });
           break;
@@ -85,9 +93,9 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
       }
     }
   } catch (error) {
-    if (error instanceof AdminApiError) {
+    if (error instanceof AccountApiError) {
       if (error.status === 401) {
-        await clearAdminSession();
+        await adminSession.clear();
         redirect("/admin/login");
       }
       if (error.status === 404 || error.status === 409) {
@@ -95,6 +103,7 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
         return { ok: false, message: "A conta foi alterada. Confira o status e tente novamente." };
       }
       if (error.status === 422) return { ok: false, message: "Confira os dados e tente novamente." };
+      if (error.status === 429) return { ok: false, message: "Aguarde alguns instantes e tente novamente." };
     }
     return { ok: false, message: unavailable };
   }

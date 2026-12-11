@@ -1,5 +1,6 @@
-import { LoginForm } from "../../../features/admin/components/login-form";
+import { AccountLoginForm } from "../../../components/account-login-form";
+import { loginAction } from "../../../features/admin/actions";
 
 export default function LoginPage() {
-  return <LoginForm />;
+  return <AccountLoginForm account="admin" loginAction={loginAction} />;
 }

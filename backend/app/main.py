@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.admin.routes import router as admin_router
 from app.config import frontend_origin
 from app.connection_routes import router as connection_router
+from app.seller_routes import router as seller_router
 
 app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None)
 logger = logging.getLogger(__name__)
@@ -21,6 +22,7 @@ if origin:
     )
 app.include_router(connection_router)
 app.include_router(admin_router)
+app.include_router(seller_router)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])

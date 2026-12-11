@@ -9,7 +9,7 @@ import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { logoutAction } from "../actions";
-import { AdminBrand } from "./admin-brand";
+import { AccountBrand } from "../../../components/account-brand";
 
 export function AdminFrame({ email, children }: { email?: string; children: ReactNode }) {
   const [state, logout, pending] = useActionState(logoutAction, {});
@@ -19,7 +19,7 @@ export function AdminFrame({ email, children }: { email?: string; children: Reac
       <Box component="header" sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}>
         <Container maxWidth="lg">
           <Stack direction="row" spacing={2} sx={{ minHeight: 72, alignItems: "center", justifyContent: "space-between" }}>
-            <AdminBrand />
+            <AccountBrand admin />
             <Stack direction="row" spacing={2} sx={{ alignItems: "center", minWidth: 0 }}>
               {email && <Typography color="text.secondary" variant="body2" noWrap
                 sx={{ display: { xs: "none", sm: "block" } }}>{email}</Typography>}
