@@ -4,7 +4,7 @@ Módulos 2 e 3 · Tarefa `FU-02`
 
 ## Fluxo
 
-1. O vendedor entra em `/seller/login` com o usuário e a senha gerada no painel. A área do vendedor solicita a conexão automaticamente usando a sessão autenticada.
+1. O vendedor entra em `/seller/login` com o nome cadastrado e a senha gerada no painel. O login aceita variações de acentos e de maiúsculas e minúsculas. A área do vendedor solicita a conexão automaticamente usando a sessão autenticada.
 2. Ao iniciar a conexão, o backend reserva um identificador estável para a instância do vendedor e cria ou recupera a instância correspondente no Evolution.
 3. A página exibe o QR Code retornado pelo backend, consulta o estado e solicita outro QR Code após a expiração. Após escanear, o vendedor vê a confirmação quando o backend confirmar a conexão e vincular o número.
 4. Se a conexão cair, o backend atualiza o estado. O vendedor autenticado pode reconectar a mesma instância. A troca do número originalmente vinculado fica sob controle administrativo. Se o número já estiver em outro vínculo operacional, o backend recusa a nova associação e preserva o vínculo existente.

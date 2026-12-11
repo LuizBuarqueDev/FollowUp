@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import CheckRounded from "@mui/icons-material/CheckRounded";
+import ContentCopyRounded from "@mui/icons-material/ContentCopyRounded";
+import KeyOutlined from "@mui/icons-material/KeyOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -9,7 +12,6 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { manageSellerAction } from "../actions";
 import type { Seller } from "../admin-types";
@@ -46,13 +48,13 @@ export function SellerDialog({ selection, onClose, onSuccess }: {
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [credentials, setCredentials] = useState<{ username: string; password: string } | null>(null);
+  const [password, setPassword] = useState("");
   const [copied, setCopied] = useState(false);
   const text = copy[selection.kind];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || credentials) return;
+    if (pending || password) return;
     const form = new FormData(event.currentTarget);
     const action = selection.kind === "create"
       ? { kind: selection.kind, name: String(form.get("name") ?? "") }
@@ -64,8 +66,8 @@ export function SellerDialog({ selection, onClose, onSuccess }: {
       const result = await manageSellerAction(action);
       if (!result.ok) {
         setError(result.message);
-      } else if (result.credentials) {
-        setCredentials(result.credentials);
+      } else if (result.password) {
+        setPassword(result.password);
       } else {
         onSuccess(text.success);
       }
@@ -77,9 +79,9 @@ export function SellerDialog({ selection, onClose, onSuccess }: {
   }
 
   async function copyPassword() {
-    if (!credentials) return;
+    if (!password) return;
     try {
-      await navigator.clipboard.writeText(credentials.password);
+      await navigator.clipboard.writeText(password);
       setCopied(true);
       setError("");
     } catch {
@@ -92,36 +94,35 @@ export function SellerDialog({ selection, onClose, onSuccess }: {
       aria-labelledby="seller-dialog-title">
       <Box component="form" onSubmit={submit} sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
         <DialogTitle id="seller-dialog-title">
-          {credentials ? "Senha gerada" : text.title}
+          {password ? "Senha gerada" : text.title}
         </DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ mb: selection.kind === "create" || credentials || error ? 2 : 0 }}>
-            {credentials
+          <DialogContentText sx={{ mb: selection.kind === "create" || password || error ? 2 : 0 }}>
+            {password
               ? "Copie a senha antes de fechar. Ela será exibida apenas nesta tela."
               : description(selection)}
           </DialogContentText>
           {selection.kind === "create" && (
             <TextField name="name" label="Nome do vendedor" required autoFocus fullWidth autoComplete="off"
+              helperText="O nome será salvo sem acentos e usado no login."
               slotProps={{ htmlInput: { maxLength: 120 } }} />
           )}
-          {credentials && (
-            <Stack spacing={2}>
-              <TextField label="Usuário" value={credentials.username} autoComplete="off"
-                slotProps={{ input: { readOnly: true } }} onFocus={(event) => event.target.select()} />
-              <TextField label="Senha gerada" value={credentials.password} autoComplete="off"
-                slotProps={{ input: { readOnly: true } }} onFocus={(event) => event.target.select()} />
-            </Stack>
+          {password && (
+            <TextField label="Senha gerada" value={password} autoComplete="off" fullWidth
+              slotProps={{ input: { readOnly: true } }} onFocus={(event) => event.target.select()} />
           )}
           {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button type="button" onClick={onClose} disabled={pending}>{credentials ? "Fechar" : "Cancelar"}</Button>
-          {credentials ? (
-            <Button type="button" variant="contained" onClick={copyPassword}>
+          <Button type="button" onClick={onClose} disabled={pending}>{password ? "Fechar" : "Cancelar"}</Button>
+          {password ? (
+            <Button type="button" variant="contained" onClick={copyPassword}
+              startIcon={copied ? <CheckRounded /> : <ContentCopyRounded />}>
               {copied ? "Senha copiada" : "Copiar senha"}
             </Button>
           ) : (
             <Button type="submit" variant="contained" loading={pending}
+              startIcon={selection.kind === "generatePassword" ? <KeyOutlined /> : undefined}
               color={selection.kind === "archive" ? "error" : "primary"}>{text.button}</Button>
           )}
         </DialogActions>

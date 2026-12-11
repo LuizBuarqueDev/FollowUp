@@ -47,7 +47,7 @@ type SellerAction =
   | { kind: "create"; name: string }
   | { kind: "disable" | "activate" | "archive" | "generatePassword"; sellerId: string };
 
-type SellerResult = { ok: true; credentials?: { username: string; password: string } }
+type SellerResult = { ok: true; password?: string }
   | { ok: false; message: string };
 
 export async function manageSellerAction(action: SellerAction): Promise<SellerResult> {
@@ -67,11 +67,11 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
       const path = `sellers/${action.sellerId}`;
       switch (action.kind) {
         case "generatePassword": {
-          const credentials = await accountRequest<{ username: string; password: string }>("admin", `${path}/password`, {
+          const { password } = await accountRequest<{ password: string }>("admin", `${path}/password`, {
             method: "POST", token,
           });
           revalidatePath("/admin");
-          return { ok: true, credentials };
+          return { ok: true, password };
         }
         case "archive":
           await accountRequest<void>("admin", path, { method: "DELETE", token });
@@ -93,6 +93,9 @@ export async function manageSellerAction(action: SellerAction): Promise<SellerRe
         redirect("/admin/login");
       }
       if (error.status === 404 || error.status === 409) {
+        if (action.kind === "create" && error.status === 409) {
+          return { ok: false, message: "Já existe um vendedor com esse nome. Use um nome que diferencie a conta." };
+        }
         revalidatePath("/admin");
         return { ok: false, message: "A conta foi alterada. Confira o status e tente novamente." };
       }

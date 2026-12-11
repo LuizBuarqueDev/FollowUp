@@ -8,6 +8,9 @@
 }
 
 .sellerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--accent);
   font-size: 0.95rem;
   font-weight: 650;

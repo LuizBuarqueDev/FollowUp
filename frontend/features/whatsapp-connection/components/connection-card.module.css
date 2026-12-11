@@ -55,25 +55,8 @@ a.preview:focus-visible {
 }
 
 .icon[data-connected="true"] {
-  font-size: 2.1rem;
-  font-weight: 750;
   background: var(--accent-light);
   border-color: transparent;
-}
-
-.scanIcon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid currentColor;
-  border-radius: 7px;
-}
-
-.scanIcon::after {
-  content: "";
-  width: 12px;
-  border-top: 2px solid currentColor;
 }
 
 .copy h2 {
@@ -91,6 +74,10 @@ a.preview:focus-visible {
 }
 
 .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   min-height: 46px;
   padding: 10px 18px;

@@ -12,7 +12,7 @@ router = APIRouter(prefix="/v1/seller", route_class=FrontendRoute)
 
 
 class LoginBody(BaseModel):
-    username: str = Field(min_length=1, max_length=32)
+    name: str = Field(min_length=1, max_length=120)
     password: SecretStr = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
 
 
@@ -28,7 +28,7 @@ SellerDigest = Annotated[bytes, Depends(require_digest)]
 
 @router.post("/session")
 def login(body: LoginBody) -> dict:
-    token = seller_accounts.login(body.username, body.password.get_secret_value())
+    token = seller_accounts.login(body.name, body.password.get_secret_value())
     if not token:
         raise HTTPException(401, "Invalid credentials")
     return {"session_token": token, "max_age": SESSION_SECONDS}

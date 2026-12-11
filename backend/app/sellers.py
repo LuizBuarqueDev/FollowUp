@@ -9,18 +9,34 @@ class SellerUnavailable(ValueError):
     pass
 
 
+class SellerNameTaken(ValueError):
+    pass
+
+
 def token_hash(token: str) -> bytes:
     return hashlib.sha256(token.encode("ascii")).digest()
 
 
 def create_seller(name: str) -> UUID:
     name = name.strip()
-    if not 1 <= len(name) <= 120:
+    if not 1 <= len(name) <= 120 or "\x00" in name:
         raise ValueError("Seller name must contain between 1 and 120 characters")
 
     seller_id = uuid4()
     with connect() as connection:
-        connection.execute("INSERT INTO sellers (id, name) VALUES (%s, %s)", (seller_id, name))
+        normalized = connection.execute("SELECT seller_name_without_accents(%s)", (name,)).fetchone()[0]
+        if not 1 <= len(normalized) <= 120:
+            raise ValueError("Seller name must contain between 1 and 120 characters")
+        inserted = connection.execute(
+            """
+            INSERT INTO sellers (id, name) VALUES (%s, %s)
+            ON CONFLICT (lower(name)) WHERE status <> 'archived' DO NOTHING
+            RETURNING id
+            """,
+            (seller_id, normalized),
+        ).fetchone()
+        if not inserted:
+            raise SellerNameTaken("There is already a seller with this name")
     return seller_id
 
 

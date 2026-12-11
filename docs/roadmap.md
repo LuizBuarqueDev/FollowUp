@@ -40,6 +40,8 @@ O fluxo atual de `FU-03` gera senhas de oito dígitos com botão de cópia e sol
 
 Em `FU-03`, a região do QR Code na página inicial abre o login do vendedor. O build passou e o Chromium confirmou a navegação por clique e teclado.
 
+O login de `FU-03` usa o nome cadastrado, salvo sem acentos, e a janela de geração mostra apenas a senha e a ação de cópia. A página inicial, os formulários, o painel e os estados da conexão ganharam ícones. Passaram o build, a checagem de tipos e os testes locais da migração com homônimos, da preservação de senhas e vínculos, da remoção dos códigos antigos e do cadastro concorrente. No Chromium, passaram o login com e sem acentos, a cópia da senha e a geração automática do QR Code com Evolution simulado. A publicação e o pareamento com uma conta real de WhatsApp seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

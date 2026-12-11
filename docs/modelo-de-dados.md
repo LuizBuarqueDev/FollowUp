@@ -6,7 +6,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | --- | --- |
 | `admins` | `id`, `email` único normalizado, `password_hash` com Argon2id, `enabled` e `created_at`. |
 | `admin_sessions` | `token_hash` único, `admin_id` e `expires_at`. O logout remove o registro da sessão. |
-| `sellers` | `id`, `name`, `username` único gerado no cadastro, `password_hash` com Argon2id após emissão, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`) e `created_at`. Um número vinculado só pode constar em um vendedor não arquivado. |
+| `sellers` | `id`, `name` sem acentos para login, `password_hash` com Argon2id após emissão, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`) e `created_at`. O nome, sem distinção de maiúsculas e minúsculas, e o número vinculado são únicos entre vendedores ativos e desativados. |
 | `seller_sessions` | `token_hash` único, `seller_id` e `expires_at`. Senha nova, desativação e arquivamento revogam todas as sessões do vendedor. |
 | `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`. A sessão do provedor fica em armazenamento privado do Evolution. |
 | `connection_tokens` | Credenciais dos links anteriores, com `seller_id`, `token_hash` único, `expires_at` e `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |

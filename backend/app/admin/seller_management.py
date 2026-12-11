@@ -23,7 +23,7 @@ def list_sellers(status: str, limit: int, offset: int) -> dict:
         with connection.cursor(row_factory=dict_row) as cursor:
             items = cursor.execute(
                 """
-                SELECT seller.id, seller.name, seller.username, (seller.password_hash IS NOT NULL) AS has_password,
+                SELECT seller.id, seller.name, (seller.password_hash IS NOT NULL) AS has_password,
                        seller.phone_e164, seller.status, seller.created_at,
                        COALESCE(instance.connection_status, 'idle') AS connection_status
                 FROM sellers AS seller LEFT JOIN whatsapp_instances AS instance ON instance.seller_id = seller.id
