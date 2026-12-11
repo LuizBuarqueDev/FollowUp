@@ -26,6 +26,15 @@
   background: var(--surface);
 }
 
+a.preview:hover {
+  border-color: var(--accent);
+}
+
+a.preview:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
 .qrImage {
   display: block;
   width: 100%;

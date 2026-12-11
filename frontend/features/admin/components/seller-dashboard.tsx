@@ -51,7 +51,7 @@ export function SellerDashboard({ items, total, status, page, lastPage }: {
         sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", sm: "center" } }}>
         <Box>
           <Typography variant="h1" component="h1">Vendedores</Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.75 }}>Gerencie contas e links de conexão do WhatsApp.</Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.75 }}>Gerencie contas e senhas de acesso ao QR Code do WhatsApp.</Typography>
         </Box>
         <Button variant="contained" size="large" startIcon={<AddRounded />}
           onClick={() => setSelection({ kind: "create" })}>Novo vendedor</Button>

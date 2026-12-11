@@ -16,7 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { Seller } from "../admin-types";
 
-export type SellerOperation = "disable" | "activate" | "archive" | "issueLink" | "generatePassword";
+export type SellerOperation = "disable" | "activate" | "archive" | "generatePassword";
 
 const statusText = { active: "Ativo", disabled: "Desativado", archived: "Arquivado" } as const;
 const connectionText: Record<Seller["connection_status"], string> = {
@@ -103,7 +103,6 @@ export function SellerTable({ items, onSelect }: {
         <MenuItem onClick={() => select("generatePassword")}>
           {menu?.seller.has_password ? "Gerar nova senha" : "Gerar senha"}
         </MenuItem>
-        {active && <MenuItem onClick={() => select("issueLink")}>Gerar link de conexão</MenuItem>}
         {active
           ? <MenuItem onClick={() => select("disable")}>Desativar</MenuItem>
           : <MenuItem onClick={() => select("activate")}>Reativar</MenuItem>}

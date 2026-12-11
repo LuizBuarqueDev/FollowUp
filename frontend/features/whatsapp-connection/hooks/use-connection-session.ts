@@ -9,9 +9,11 @@ const waitingForQr: ConnectionResult = {
   connection: { status: "awaiting_scan", qr: null },
 };
 
-export function useConnectionSession(token: string) {
+export function useConnectionSession(linkToken?: string) {
   const [state, setState] = useState<ConnectionResult | { kind: "loading" }>({ kind: "loading" });
-  const [operation, setOperation] = useState<{ action: ConnectionAction }>({ action: "refresh" });
+  const [operation, setOperation] = useState<{ action: ConnectionAction }>({
+    action: linkToken ? "refresh" : "connect",
+  });
 
   useEffect(() => {
     let active = true;
@@ -25,7 +27,7 @@ export function useConnectionSession(token: string) {
       const timeout = setTimeout(() => controller.abort(), requestTimeout);
       let result: ConnectionResult;
       try {
-        result = await requestConnection(action, token, controller.signal);
+        result = await requestConnection(action, controller.signal, linkToken);
       } catch {
         result = { kind: "unavailable" };
       } finally {
@@ -63,7 +65,7 @@ export function useConnectionSession(token: string) {
       clearTimeout(qrExpiration);
       pending?.abort();
     };
-  }, [token, operation]);
+  }, [linkToken, operation]);
 
   function runAction(action: ConnectionAction) {
     setState({ kind: "loading" });

@@ -33,19 +33,26 @@ function readQr(value: unknown): Connection["qr"] {
 
 export async function requestConnection(
   action: ConnectionAction,
-  token: string,
   signal: AbortSignal,
+  linkToken?: string,
 ): Promise<ConnectionResult> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!baseUrl) return { kind: "unavailable" };
+  let url: string | URL = "/seller/connection";
+  const headers = new Headers();
+  if (linkToken) {
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    if (!baseUrl) return { kind: "unavailable" };
+    url = new URL("/v1/connection", baseUrl);
+    headers.set("Authorization", `Bearer ${linkToken}`);
+  } else if (action === "connect") {
+    headers.set("X-FollowUp-Request", "connection");
+  }
 
-  const url = new URL("/v1/connection", baseUrl);
   const response = await fetch(url, {
     method: methods[action],
     cache: "no-store",
-    credentials: "omit",
+    credentials: linkToken ? "omit" : "same-origin",
     redirect: "error",
-    headers: { Authorization: `Bearer ${token}` },
+    headers,
     signal,
   });
 

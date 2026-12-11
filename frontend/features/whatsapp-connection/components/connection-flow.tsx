@@ -8,7 +8,7 @@ export function ConnectionFlow() {
   const link = useConnectionLink();
 
   if (!link?.token) {
-    return <ConnectionCard state={{ kind: link ? "missing" : "loading" }} />;
+    return <ConnectionCard state={{ kind: link ? "missing" : "loading" }} loginOnPreview />;
   }
 
   return <ConnectionSession key={link.revision} token={link.token} />;
@@ -16,5 +16,5 @@ export function ConnectionFlow() {
 
 function ConnectionSession({ token }: { token: string }) {
   const { state, runAction } = useConnectionSession(token);
-  return <ConnectionCard state={state} onAction={runAction} />;
+  return <ConnectionCard state={state} onAction={runAction} loginOnPreview />;
 }

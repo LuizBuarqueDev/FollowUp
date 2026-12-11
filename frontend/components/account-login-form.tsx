@@ -35,7 +35,7 @@ export function AccountLoginForm({ account, loginAction }: {
           <Box>
             <Typography component="h1" variant="h1">{admin ? "Acesso administrativo" : "Área do vendedor"}</Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              {admin ? "Entre para gerenciar as contas dos vendedores." : "Entre para gerar seu link de conexão do WhatsApp."}
+              {admin ? "Entre para gerenciar as contas dos vendedores." : "Entre para acessar o QR Code do WhatsApp."}
             </Typography>
           </Box>
 
