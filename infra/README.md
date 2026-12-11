@@ -39,6 +39,16 @@ curl -i https://followup-exemplo.duckdns.org/internal/health
 
 O teste espera `200` com `{"status":"ok"}` em `/health`, `405` para o `PUT` e `404` na rota de saúde interna.
 
+## Provisionar grupos de gerenciamento
+
+No piloto de `FU-04`, mantenha o webhook global desligado e deixe as instâncias de teste sem webhook de mensagens. O backend usa as consultas de conexão para provisionar o grupo. O Compose desativa a persistência de mensagens no Evolution, e as instâncias novas são criadas com leitura automática e sincronização de histórico completo desligadas.
+
+Após publicar `FU-04`, conecte um vendedor de teste e aguarde a tela confirmar a conexão do WhatsApp. Consulte o UUID do cadastro com `SELECT id FROM sellers WHERE name = 'Vendedor de teste' AND status = 'active';` no banco privado `followup`, ajustando o nome para o cadastro usado. No terminal privado do container `backend`, execute `python -m app.management_groups --seller-id <UUID-do-vendedor-de-teste>`. Confirme no WhatsApp o grupo, os participantes, a descrição e uma única mensagem de boas-vindas. Execute o comando novamente após reconectar e confira se o grupo e a mensagem foram preservados.
+
+O piloto precisa confirmar que o Evolution v2.3.8 e o WhatsApp aceitam criar o grupo com o próprio vendedor como único número enviado. Após essa confirmação, crie uma tarefa em **Scheduled Tasks** para o container `backend`, com o comando `python -m app.management_groups` e a frequência `* * * * *`. A tarefa inclui vendedores ativos cuja conexão já foi confirmada e processa até dez por ciclo. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).
+
+Se a execução sinalizar `review_create` ou `review_welcome`, confira primeiro no WhatsApp se a operação ocorreu. O estado e os IDs podem ser consultados no PostgreSQL privado. Use a instância vinculada para conferir o identificador do grupo com o Evolution. O título sozinho pode coincidir com o de outro grupo. Encaminhe o caso para revisão com o resultado observado antes de qualquer reprocessamento.
+
 ## Backup e restauração
 
 No Coolify, configure uma tarefa em **Scheduled Tasks** para o container `postgres` com o comando `/usr/local/bin/followup-backup`. Para executar às 03h no horário de Brasília, use `0 6 * * *` se o servidor estiver em UTC. Execute a primeira tarefa manualmente e confira o caminho retornado. O tempo limite deve comportar os dois dumps. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).

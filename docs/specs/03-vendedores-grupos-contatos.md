@@ -11,10 +11,10 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 
 ## Grupos de gerenciamento
 
-- Após a primeira conexão confirmada, criar um grupo por vendedor pelo Evolution. Usar o título `Gerenciador de Clientes — <nome>` e definir uma descrição que instrua o vendedor a encaminhar contatos escolhidos para acompanhamento.
+- Após a primeira conexão confirmada, criar um grupo por vendedor pelo Evolution. Usar o título `Gerenciador de Clientes — <nome>`, respeitando o limite de 100 caracteres do WhatsApp, e definir uma descrição que instrua o vendedor a encaminhar contatos escolhidos para acompanhamento. [Central de Ajuda do WhatsApp](https://faq.whatsapp.com/3242937609289432/).
 - Persistir o identificador do grupo antes de enviar a mensagem de boas-vindas. A mensagem explica o encaminhamento e informa o prazo padrão vigente. Em caso de reentrega do evento ou reconexão, reutilizar o grupo vinculado e preservar o resultado do envio das instruções.
 - Se o resultado da criação ou do envio das instruções for incerto, consultar o provedor quando possível ou encaminhar para revisão operacional. Preservar o estado até confirmar o resultado antes de repetir uma ação externa.
-- Processar mensagens apenas do grupo associado à instância e de remetentes autorizados. O vendedor titular é o único remetente autorizado no MVP. Diferenciar mensagens dele de respostas do próprio FollowUp por identificadores rastreáveis mesmo quando ambos usam a mesma sessão. Validar essa distinção antes de habilitar o processamento real.
+- Usar apenas mensagens enviadas pelo titular no grupo de gerenciamento associado à sua instância. Validar o ID exato do grupo antes de interpretar o conteúdo. Descartar mensagens privadas e de outros grupos antes de extrair contatos, gravar conteúdo, fazer downloads, emitir confirmações de leitura ou responder. Diferenciar mensagens do titular de respostas do FollowUp por identificadores rastreáveis, inclusive quando ambos usam a mesma sessão. Manter a ingestão desabilitada até validar esses controles com contas de teste.
 
 ## Cadastro de contatos
 
@@ -29,6 +29,6 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 | VEN-01 | Cadastrar dois vendedores e comprovar o isolamento de clientes, grupos e histórico, inclusive em tentativas de consulta ou alteração cruzada. |
 | VEN-02 | Desativar um vendedor com histórico e acompanhar a preservação dos registros e o bloqueio de novos efeitos. |
 | GRP-01 | Conectar a conta, verificar título, descrição, vínculo e mensagem de boas-vindas. Reentregar o evento e reconectar a conta mantendo um único grupo. |
-| GRP-02 | Enviar eventos de outro grupo, remetente não autorizado, conversa privada e resposta do FollowUp. Verificar a ausência de processamento de negócio em todos eles. |
+| GRP-02 | Enviar mensagens de teste no grupo vinculado, em outro grupo da mesma instância, em um grupo vinculado a outro vendedor e em conversa privada. Testar também remetente não autorizado, autoria incerta e resposta do FollowUp. Comprovar que só a mensagem do titular no grupo vinculado é processada e que as demais não geram leitura automática, registros de conteúdo, downloads ou respostas. |
 | CT-01 | Encaminhar cartão de contato e verificar nome, telefone normalizado, vendedor, data, agendamento inicial e confirmação no grupo. Enviar texto com telefone e verificar que o cadastro continua igual. |
 | CT-02 | Reentregar o mesmo evento e depois encaminhar novamente o mesmo contato. O primeiro vendedor permanece com um cadastro e seu vencimento original. O segundo pode cadastrar o mesmo telefone de forma independente. |

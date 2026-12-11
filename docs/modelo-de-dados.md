@@ -10,13 +10,13 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `seller_sessions` | `token_hash` único, `seller_id` e `expires_at`. Senha nova, desativação e arquivamento revogam todas as sessões do vendedor. |
 | `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`. A sessão do provedor fica em armazenamento privado do Evolution. |
 | `connection_tokens` | Credenciais dos links anteriores, com `seller_id`, `token_hash` único, `expires_at` e `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
-| `management_groups` | `id`, `seller_id` único, `instance_id`, `provider_group_id` quando confirmado, estado de provisionamento e de boas-vindas. O grupo mapeia uma única instância. |
+| `management_groups` | `id`, `seller_id` e `instance_id` únicos, `provider_group_id` único quando confirmado, `welcome_message_id`, `state` e `next_attempt_at`. Uma chave estrangeira composta exige que a instância pertença ao vendedor. |
 | `customers` | `id`, `seller_id`, `name`, `phone_e164`, `created_at`. Unicidade em `(seller_id, phone_e164)`. O estado atual de acompanhamento é consultado em `followups`. |
 | `customer_consents` | `seller_id`, `customer_id`, ação registrada (`granted`, `revoked`), `occurred_at`, origem, referência mínima de evidência e autor do registro. Sem autorização válida, o consentimento é pendente. |
 | `followups` | `id`, `seller_id`, `customer_id`, `reference` única por vendedor, `due_at`, `state`, `next_attempt_at`, `cancel_requested_at`, identificação e expiração da reserva. Um acompanhamento por cliente no MVP. |
 | `message_templates` | `id`, `name`, `body`, versão e data de criação. A configuração global aponta para a versão vigente. |
 | `message_logs` | `id`, `seller_id`, `instance_id`, `followup_id` quando aplicável, tipo de operação, identificador da tentativa, versão do modelo quando usada, estado, referência externa, motivo sanitizado e datas. Preserva tentativas de follow-up e mensagens operacionais do grupo. |
-| `global_settings` | `default_followup_days` inicial de `14`, referência do modelo padrão e metadados da última alteração. |
+| `global_settings` | Registro único com `default_followup_days` inicial de `14`. A referência do modelo padrão e os metadados da última alteração entram com a configuração dos envios. |
 | `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. |
 
 ## Integridade
