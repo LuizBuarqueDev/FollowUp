@@ -23,35 +23,47 @@ def confirmed_owner(instance_key: str, phone: str) -> bool:
     return evolution.instance_state(instance_key) == "open" and evolution.owner_phone(instance_key) == phone
 
 
+def replacement_target(db, seller_id: UUID, *, lock: bool = False):
+    query = """
+        SELECT group_link.id, group_link.instance_id, group_link.provider_group_id,
+               seller.phone_e164, instance.provider_instance_key
+        FROM management_groups AS group_link
+        JOIN sellers AS seller ON seller.id = group_link.seller_id
+        JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
+        WHERE seller.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
+            AND instance.connection_status = 'connected' AND group_link.archived_at IS NULL
+            AND group_link.state IN ('linked', 'complete', 'review_welcome')
+    """
+    if lock:
+        query += " FOR UPDATE OF seller, group_link"
+    return db.execute(query, (seller_id,)).fetchone()
+
+
 def replace_missing_group(db, seller_id: UUID) -> bool:
+    target = replacement_target(db, seller_id)
+    if not target:
+        raise GroupReplacementUnavailable("Nenhum grupo vinculado elegível para substituição.")
+
+    group_link_id, instance_id, group_id, phone, instance_key = target
+    try:
+        connected = confirmed_owner(instance_key, phone)
+    except evolution.EvolutionUnavailable as error:
+        raise GroupReplacementUnavailable(f"Falha ao confirmar o titular no Evolution ({error}).") from None
+    if not connected:
+        raise GroupReplacementUnavailable("O Evolution não confirmou a conexão do titular.")
+
+    try:
+        participating = evolution.participates_in_group(instance_key, group_id)
+    except evolution.EvolutionUnavailable as error:
+        raise GroupReplacementUnavailable(f"Falha ao consultar a lista de grupos no Evolution ({error}).") from None
+    if participating:
+        print("O vendedor ainda participa do grupo vinculado. O vínculo foi mantido.")
+        return False
+
+    # A consulta ao Evolution pode demorar. Confirme o vínculo sob bloqueio antes de alterá-lo.
     with db.transaction():
-        target = db.execute(
-            """
-            SELECT group_link.id, group_link.instance_id, group_link.provider_group_id,
-                   seller.phone_e164, instance.provider_instance_key
-            FROM management_groups AS group_link
-            JOIN sellers AS seller ON seller.id = group_link.seller_id
-            JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-            WHERE seller.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-                AND instance.connection_status = 'connected' AND group_link.archived_at IS NULL
-                AND group_link.state IN ('linked', 'complete', 'review_welcome')
-            FOR UPDATE OF seller, group_link
-            """,
-            (seller_id,),
-        ).fetchone()
-        if not target:
-            raise GroupReplacementUnavailable("Nenhum grupo vinculado elegível para substituição.")
-
-        group_link_id, instance_id, group_id, phone, instance_key = target
-        try:
-            if not confirmed_owner(instance_key, phone):
-                raise GroupReplacementUnavailable("O Evolution não confirmou a conexão do titular.")
-            if evolution.participates_in_group(instance_key, group_id):
-                print("O vendedor ainda participa do grupo vinculado. O vínculo foi mantido.")
-                return False
-        except evolution.EvolutionUnavailable as error:
-            raise GroupReplacementUnavailable(f"Falha ao verificar o grupo no Evolution ({error}).") from None
-
+        if replacement_target(db, seller_id, lock=True) != target:
+            raise GroupReplacementUnavailable("O cadastro mudou durante a consulta. O vínculo foi mantido.")
         db.execute("UPDATE management_groups SET archived_at = now() WHERE id = %s", (group_link_id,))
         db.execute("INSERT INTO management_groups (seller_id, instance_id) VALUES (%s, %s)", (seller_id, instance_id))
     return True

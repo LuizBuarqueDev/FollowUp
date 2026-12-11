@@ -57,6 +57,8 @@ python -m app.management_groups --seller-id UUID_DO_VENDEDOR --replace-missing
 
 O executor mantém o vínculo enquanto o vendedor ainda participa do grupo. Se a lista do Evolution confirmar que ele saiu, o comando arquiva o vínculo anterior e provisiona outro grupo para o mesmo vendedor. A tarefa agendada continua usando o comando sem a opção de substituição.
 
+O comando diferencia uma falha ao confirmar o titular de uma falha ao consultar a lista de grupos. A lista usa um timeout de 45 segundos, pois o Evolution consulta a foto de cada grupo ao montar a resposta. Se a consulta falhar, o vínculo permanece salvo. [Implementação da listagem no Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts).
+
 ## Backup e restauração
 
 No Coolify, configure uma tarefa em **Scheduled Tasks** para o container `postgres` com o comando `/usr/local/bin/followup-backup`. Para executar às 03h no horário de Brasília, use `0 6 * * *` se o servidor estiver em UTC. Execute a primeira tarefa manualmente e confira o caminho retornado. O tempo limite deve comportar os dois dumps. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).
