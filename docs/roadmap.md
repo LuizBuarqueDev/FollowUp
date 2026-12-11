@@ -54,6 +54,8 @@ O escopo de `GRP-02` exige validar a instância, o ID exato do grupo e a autoria
 
 No piloto de `FU-04`, o vínculo continuou como `complete` depois que o grupo foi apagado no WhatsApp. A opção `--replace-missing` verifica se o titular ainda participa do grupo e, quando confirma a saída, mantém o vínculo anterior no histórico e provisiona outro. Os testes locais passaram com uma base que já tinha grupos, Evolution simulado, falha de consulta, titular divergente e chamadas concorrentes. A substituição ainda precisa ser validada no WhatsApp real.
 
+Uma tentativa de substituição no piloto de `FU-04` falhou na verificação do Evolution antes de trocar o vínculo. A consulta da lista passou a usar um timeout de 45 segundos e a informar separadamente falhas de conexão e de listagem. No teste local, uma lista que levou 5,3 segundos permitiu concluir a substituição. Uma falha do Evolution e uma desativação durante a consulta preservaram o vínculo. A execução com a nova configuração no ambiente real segue pendente.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

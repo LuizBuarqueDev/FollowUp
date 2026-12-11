@@ -2,7 +2,7 @@ import json
 import os
 import re
 from http.client import HTTPException
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -12,6 +12,7 @@ class EvolutionUnavailable(RuntimeError):
 
 
 GROUP_SUBJECT_MAX_LENGTH = 100
+GROUP_LIST_TIMEOUT_SECONDS = 45
 GROUP_JID = re.compile(r"[0-9]+(?:-[0-9]+)?@g\.us")
 
 
@@ -20,7 +21,9 @@ class NoRedirects(HTTPRedirectHandler):
         return None
 
 
-def request(path: str, payload: dict | None = None, *, missing_allowed: bool = False):
+def request(
+    path: str, payload: dict | None = None, *, missing_allowed: bool = False, timeout_seconds: int = 5,
+):
     base_url = os.getenv("FOLLOWUP_EVOLUTION_URL", "http://evolution:8080").rstrip("/")
     api_key = os.getenv("EVOLUTION_API_KEY")
     if not api_key:
@@ -33,7 +36,7 @@ def request(path: str, payload: dict | None = None, *, missing_allowed: bool = F
         data = json.dumps(payload).encode()
     try:
         req = Request(f"{base_url}{path}", headers=headers, data=data)
-        with build_opener(ProxyHandler({}), NoRedirects()).open(req, timeout=5) as response:
+        with build_opener(ProxyHandler({}), NoRedirects()).open(req, timeout=timeout_seconds) as response:
             body = response.read(262145)
             if len(body) > 262144:
                 raise EvolutionUnavailable("Evolution response is too large")
@@ -43,6 +46,12 @@ def request(path: str, payload: dict | None = None, *, missing_allowed: bool = F
         if missing_allowed and error.code == 404:
             return None
         raise EvolutionUnavailable(f"Unexpected Evolution HTTP status {error.code}") from None
+    except TimeoutError:
+        raise EvolutionUnavailable("Evolution request timed out") from None
+    except URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            raise EvolutionUnavailable("Evolution request timed out") from None
+        raise EvolutionUnavailable("Evolution could not be reached") from None
     except (HTTPException, OSError, ValueError):
         raise EvolutionUnavailable("Evolution request failed") from None
 
@@ -126,7 +135,10 @@ def create_management_group(key: str, subject: str, description: str, owner: str
 
 
 def participates_in_group(key: str, group_id: str) -> bool:
-    groups = request(f"/group/fetchAllGroups/{quote(key, safe='')}?getParticipants=false")
+    groups = request(
+        f"/group/fetchAllGroups/{quote(key, safe='')}?getParticipants=false",
+        timeout_seconds=GROUP_LIST_TIMEOUT_SECONDS,
+    )
     if not isinstance(groups, list):
         raise EvolutionUnavailable("Unexpected Evolution group list")
     ids = []
