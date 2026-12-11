@@ -56,7 +56,15 @@ No piloto de `FU-04`, o vínculo continuou como `complete` depois que o grupo fo
 
 Uma tentativa de substituição no piloto de `FU-04` falhou na verificação do Evolution antes de trocar o vínculo. A consulta da lista passou a usar um timeout de 45 segundos e a informar separadamente falhas de conexão e de listagem. No teste local, uma lista que levou 5,3 segundos permitiu concluir a substituição. Uma falha do Evolution e uma desativação durante a consulta preservaram o vínculo. Após a publicação, o comando manual de substituição retornou `complete` no ambiente real. A primeira criação pela tarefa agendada do Coolify segue pendente de validação.
 
-No WhatsApp real, a primeira tentativa manual de substituição terminou em `complete` e a segunda entrou em `review_create`. O executor de `FU-04` passou a revalidar o grupo após uma nova conexão confirmada e a substituí-lo após duas verificações de ausência. Nos testes locais, o PostgreSQL e o Evolution simulado confirmaram a preservação de grupos acessíveis, a criação única de um substituto, o reinício da verificação após falha e a recuperação de um vínculo conhecido em revisão. A recriação automática pela tarefa do Coolify segue pendente de teste no WhatsApp real.
+No WhatsApp real, a primeira tentativa manual de substituição terminou em `complete` e a segunda entrou em `review_create`. O executor de `FU-04` passou a revalidar o grupo após uma nova conexão confirmada e a substituí-lo após duas verificações de ausência. Nos testes locais, o PostgreSQL e o Evolution simulado confirmaram a preservação de grupos acessíveis, a criação única de um substituto, o reinício da verificação após falha e a recuperação de um vínculo conhecido em revisão.
+
+No ambiente implantado, a recuperação de `review_create` terminou em `complete`. O Evolution retornou o grupo vinculado e o PostgreSQL registrou a aceitação das boas-vindas. A tarefa **Provisionar grupos do FollowUp** ficou ativa a cada minuto no container `backend` e sua primeira execução automática terminou em sucesso.
+
+No teste real de saída do grupo e reconexão pelo QR Code, a tarefa do Coolify verificou a ausência em dois ciclos elegíveis e concluiu a recriação cerca de três minutos após a reconexão. O Evolution confirmou acesso ao novo grupo. O PostgreSQL preservou o vínculo anterior no histórico e registrou as boas-vindas para o único grupo vigente.
+
+O intervalo mínimo entre as verificações foi reduzido para 30 segundos. Com PostgreSQL e Evolution simulado, o ciclo que chegou 49 segundos após a primeira confirmação já criou um único substituto. Esse intervalo reproduz o que foi observado entre dois ciclos no teste real. A medição em produção com o novo intervalo segue pendente.
+
+Em `FU-04`, a criação e a verificação automáticas passaram a depender de um QR Code emitido pelo FollowUp e de seu pareamento confirmado. O teste com PostgreSQL, Redis e Evolution simulado confirmou a primeira criação, o reaproveitamento de um grupo acessível, a substituição após novo pareamento e o encerramento de uma verificação inconclusiva. A retomada da conexão sem QR Code e os ciclos sem trabalho registrado ficaram sem chamadas ao Evolution. A validação dessa mudança no Coolify segue pendente.
 
 ## Validações externas
 
