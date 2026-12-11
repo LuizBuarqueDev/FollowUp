@@ -96,25 +96,39 @@ def synchronize(
     connection: psycopg.Connection, seller_id: UUID, current_phone: str | None, *, start: bool,
 ) -> dict:
     instance = connection.execute(
-        "SELECT provider_instance_key, connection_status FROM whatsapp_instances WHERE seller_id = %s",
+        "SELECT id, provider_instance_key, connection_status, qr_pairing_pending FROM whatsapp_instances WHERE seller_id = %s",
         (seller_id,),
     ).fetchone()
     if not instance:
         return {"status": "idle", "qr_code": None}
 
-    key, previous_status = instance
+    instance_id, key, previous_status, pairing_pending = instance
     status, qr = observe_instance(connection, seller_id, current_phone, key, previous_status, start=start)
-    connection.execute(
+    qr_confirmed = status == "connected" and pairing_pending
+    pairing_pending = status == "awaiting_scan" and (pairing_pending or qr is not None)
+    (paired_at,) = connection.execute(
         """
         UPDATE whatsapp_instances
         SET last_status_at = clock_timestamp(),
             connected_at = CASE WHEN %s = 'connected' AND connection_status <> 'connected'
                                 THEN clock_timestamp() ELSE connected_at END,
-            connection_status = %s
-        WHERE seller_id = %s
+            connection_status = %s,
+            qr_pairing_pending = %s,
+            qr_paired_at = CASE WHEN %s THEN clock_timestamp() ELSE qr_paired_at END
+        WHERE id = %s
+        RETURNING qr_paired_at
         """,
-        (status, status, seller_id),
-    )
+        (status, status, pairing_pending, qr_confirmed, instance_id),
+    ).fetchone()
+    if qr_confirmed:
+        connection.execute(
+            """
+            INSERT INTO management_groups (seller_id, instance_id, checked_connection_at)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (seller_id) WHERE archived_at IS NULL DO NOTHING
+            """,
+            (seller_id, instance_id, paired_at),
+        )
     return {"status": status, "qr_code": qr}
 
 

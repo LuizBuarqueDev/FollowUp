@@ -10,7 +10,7 @@ from app import evolution
 from app.database import connect
 
 BATCH_SIZE = 10
-RECONNECT_BATCH_SIZE = 2
+PAIRING_CHECK_BATCH_SIZE = 2
 WORKER_LOCK = (67745, 4)
 GROUP_DESCRIPTION = (
     "Encaminhe aqui o cartão de contato de cada cliente que deseja acompanhar."
@@ -29,7 +29,7 @@ class GroupTarget(NamedTuple):
     name: str
     phone: str
     instance_key: str
-    connected_at: datetime | None
+    qr_paired_at: datetime | None
     missing_connection_at: datetime | None
 
 
@@ -41,7 +41,7 @@ def group_target(db, seller_id: UUID, states: list[str], *, lock: bool = False) 
     query = """
         SELECT group_link.id, group_link.instance_id, group_link.provider_group_id,
                seller.name, seller.phone_e164, instance.provider_instance_key,
-               instance.connected_at, group_link.missing_connection_at
+               instance.qr_paired_at, group_link.missing_connection_at
         FROM management_groups AS group_link
         JOIN sellers AS seller ON seller.id = group_link.seller_id
         JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
@@ -68,8 +68,8 @@ def confirmed_groups(target: GroupTarget) -> dict[str, str | None]:
         raise GroupReplacementUnavailable(f"Falha ao consultar a lista de grupos no Evolution ({error}).") from None
 
 
-def replace_missing_group(db, seller_id: UUID, *, after_reconnect: bool = False) -> bool:
-    states = ["complete"] if after_reconnect else ["linked", "complete", "review_welcome"]
+def replace_missing_group(db, seller_id: UUID, *, after_pairing: bool = False) -> bool:
+    states = ["complete"] if after_pairing else ["linked", "complete", "review_welcome"]
     target = group_target(db, seller_id, states)
     if not target or target.group_id is None:
         raise GroupReplacementUnavailable("Nenhum grupo vinculado elegível para substituição.")
@@ -87,57 +87,55 @@ def replace_missing_group(db, seller_id: UUID, *, after_reconnect: bool = False)
         if available:
             db.execute(
                 "UPDATE management_groups SET checked_connection_at = %s, missing_connection_at = NULL WHERE id = %s",
-                (target.connected_at, target.id),
+                (target.qr_paired_at, target.id),
             )
-            if not after_reconnect:
+            if not after_pairing:
                 print("O grupo vinculado continua acessível. O vínculo foi mantido.")
             return False
-        if after_reconnect and target.missing_connection_at != target.connected_at:
+        if after_pairing and target.missing_connection_at != target.qr_paired_at:
             db.execute(
                 """
-                UPDATE management_groups SET missing_connection_at = %s, next_attempt_at = now() + interval '1 minute'
+                UPDATE management_groups SET missing_connection_at = %s, next_attempt_at = now() + interval '30 seconds'
                 WHERE id = %s
                 """,
-                (target.connected_at, target.id),
+                (target.qr_paired_at, target.id),
             )
             return False
         db.execute("UPDATE management_groups SET archived_at = now() WHERE id = %s", (target.id,))
         db.execute(
             "INSERT INTO management_groups (seller_id, instance_id, checked_connection_at) VALUES (%s, %s, %s)",
-            (seller_id, target.instance_id, target.connected_at),
+            (seller_id, target.instance_id, target.qr_paired_at),
         )
     return True
 
 
-def check_reconnected_groups(db, seller_id: UUID | None) -> None:
-    reconnects = db.execute(
+def check_paired_groups(db, seller_id: UUID | None) -> None:
+    pairings = db.execute(
         """
-        SELECT group_link.id, group_link.seller_id FROM management_groups AS group_link
+        SELECT group_link.id, group_link.seller_id, instance.qr_paired_at FROM management_groups AS group_link
         JOIN sellers AS seller ON seller.id = group_link.seller_id
         JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
         WHERE group_link.archived_at IS NULL AND group_link.state = 'complete'
             AND group_link.next_attempt_at <= now() AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-            AND instance.connection_status = 'connected' AND instance.connected_at IS NOT NULL
-            AND group_link.checked_connection_at IS DISTINCT FROM instance.connected_at
+            AND instance.connection_status = 'connected' AND instance.qr_paired_at IS NOT NULL
+            AND group_link.checked_connection_at IS DISTINCT FROM instance.qr_paired_at
             AND (%s::uuid IS NULL OR seller.id = %s)
         ORDER BY group_link.next_attempt_at, group_link.id LIMIT %s
         """,
-        (seller_id, seller_id, RECONNECT_BATCH_SIZE),
+        (seller_id, seller_id, PAIRING_CHECK_BATCH_SIZE),
     ).fetchall()
-    for group_link_id, candidate_id in reconnects:
+    for group_link_id, candidate_id, paired_at in pairings:
         try:
-            replace_missing_group(db, candidate_id, after_reconnect=True)
+            replace_missing_group(db, candidate_id, after_pairing=True)
         except GroupReplacementUnavailable as error:
-            # A failed check cannot serve as evidence that the group disappeared.
             db.execute(
                 """
-                UPDATE management_groups SET missing_connection_at = NULL,
-                    next_attempt_at = now() + interval '1 minute'
+                UPDATE management_groups SET checked_connection_at = %s, missing_connection_at = NULL
                 WHERE id = %s
                 """,
-                (group_link_id,),
+                (paired_at, group_link_id),
             )
-            logger.warning("Verificação após reconexão adiada (%s)", error)
+            logger.warning("Verificação após pareamento inconclusiva (%s)", error)
 
 
 def recover_reviewed_creation(db, seller_id: UUID, group_id: str | None) -> None:
@@ -180,7 +178,7 @@ def recover_reviewed_creation(db, seller_id: UUID, group_id: str | None) -> None
                 UPDATE management_groups SET archived_at = NULL, checked_connection_at = %s,
                     missing_connection_at = NULL, next_attempt_at = now() WHERE id = %s
                 """,
-                (target.connected_at, history[group_id]),
+                (target.qr_paired_at, history[group_id]),
             )
         else:
             state = "linked" if group_id else "pending"
@@ -190,7 +188,7 @@ def recover_reviewed_creation(db, seller_id: UUID, group_id: str | None) -> None
                     checked_connection_at = %s, missing_connection_at = NULL, next_attempt_at = now()
                 WHERE id = %s
                 """,
-                (group_id, state, target.connected_at, target.id),
+                (group_id, state, target.qr_paired_at, target.id),
             )
 
 
@@ -221,7 +219,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
         target = db.execute(
             """
             SELECT seller.name, seller.phone_e164, instance.provider_instance_key, group_link.provider_group_id,
-                   instance.connected_at
+                   instance.qr_paired_at
             FROM management_groups AS group_link
             JOIN sellers AS seller ON seller.id = group_link.seller_id
             JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
@@ -234,7 +232,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
         if not target:
             defer(db, group_link_id, state)
             return False
-        name, phone, instance_key, group_id, connected_at = target
+        name, phone, instance_key, group_id, paired_at = target
 
         try:
             connected = confirmed_owner(instance_key, phone)
@@ -254,7 +252,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                     UPDATE management_groups SET provider_group_id = %s, state = 'linked',
                         checked_connection_at = %s, missing_connection_at = NULL WHERE id = %s
                     """,
-                    (group_id, connected_at, group_link_id),
+                    (group_id, paired_at, group_link_id),
                 )
             else:
                 days = db.execute("SELECT default_followup_days FROM global_settings WHERE singleton").fetchone()[0]
@@ -309,19 +307,7 @@ def run(
         if recovering_review:
             recover_reviewed_creation(db, seller_id, adopt_group)
         if not replace_missing and not recovering_review:
-            check_reconnected_groups(db, seller_id)
-
-        db.execute(
-            """
-            INSERT INTO management_groups (seller_id, instance_id, checked_connection_at)
-            SELECT seller.id, instance.id, instance.connected_at FROM sellers AS seller
-            JOIN whatsapp_instances AS instance ON instance.seller_id = seller.id
-            WHERE seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-                AND instance.connection_status = 'connected' AND (%s::uuid IS NULL OR seller.id = %s)
-            ON CONFLICT (seller_id) WHERE archived_at IS NULL DO NOTHING
-            """,
-            scope,
-        )
+            check_paired_groups(db, seller_id)
         ready = db.execute(
             """
             SELECT group_link.id, group_link.state FROM management_groups AS group_link
