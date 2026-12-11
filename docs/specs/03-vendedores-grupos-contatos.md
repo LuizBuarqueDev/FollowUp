@@ -7,7 +7,7 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 - Registrar o nome do vendedor, o telefone vinculado, a data de cadastro e as relações com instância e grupo. A habilitação administrativa do vendedor e o estado da conexão são independentes.
 - Restringir cada leitura e alteração ao seu vendedor. Desativar ou arquivar preserva clientes, agendamentos e histórico. Um vendedor desativado fica inelegível a novos cadastros, comandos e envios.
 - Permitir que um administrador autenticado cadastre, liste, desative, reative e exclua contas pelo painel. A exclusão arquiva a conta. A desativação e o arquivamento encerram as sessões do vendedor.
-- Mostrar o UUID completo no painel de vendedores. Exibir o telefone brasileiro com espaços entre código do país, DDD e blocos do número local. A API conserva o telefone em E.164.
+- Oferecer a opção **Ver UUID** no menu do vendedor, com o identificador completo e um botão de cópia. Exibir o telefone brasileiro com espaços entre código do país, DDD e blocos do número local. A API conserva o telefone em E.164.
 - O vendedor entra com o nome cadastrado, salvo sem acentos. A unicidade considera contas ativas e desativadas e ignora diferenças de maiúsculas e minúsculas. Se cadastros antigos ficarem com o mesmo nome após a migração, o mais antigo mantém o nome e os demais recebem o próximo número disponível ao final. O administrador gera a primeira senha ou uma substituta pelo painel. A janela mostra apenas a senha de oito dígitos, uma única vez e com opção de copiar. Uma nova senha revoga as sessões anteriores. O acesso do vendedor limita-se à conexão do WhatsApp, com QR Code solicitado automaticamente após o login.
 
 ## Grupos de gerenciamento

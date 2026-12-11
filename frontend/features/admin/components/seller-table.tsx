@@ -4,6 +4,7 @@ import { useState, type MouseEvent } from "react";
 import ArchiveOutlined from "@mui/icons-material/ArchiveOutlined";
 import BlockRounded from "@mui/icons-material/BlockRounded";
 import CheckCircleOutlineRounded from "@mui/icons-material/CheckCircleOutlineRounded";
+import FingerprintRounded from "@mui/icons-material/FingerprintRounded";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import KeyOutlined from "@mui/icons-material/KeyOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
@@ -21,6 +22,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { Seller } from "../admin-types";
+import { SellerUuidDialog } from "./seller-uuid-dialog";
 
 export type SellerOperation = "disable" | "activate" | "archive" | "generatePassword";
 
@@ -46,6 +48,7 @@ export function SellerTable({ items, onSelect }: {
   onSelect: (operation: SellerOperation, seller: Seller) => void;
 }) {
   const [menu, setMenu] = useState<{ anchor: HTMLElement; seller: Seller } | null>(null);
+  const [uuidSeller, setUuidSeller] = useState<Seller | null>(null);
 
   function openMenu(event: MouseEvent<HTMLButtonElement>, seller: Seller) {
     setMenu({ anchor: event.currentTarget, seller });
@@ -54,6 +57,12 @@ export function SellerTable({ items, onSelect }: {
   function select(operation: SellerOperation) {
     if (!menu) return;
     onSelect(operation, menu.seller);
+    setMenu(null);
+  }
+
+  function showUuid() {
+    if (!menu) return;
+    setUuidSeller(menu.seller);
     setMenu(null);
   }
 
@@ -68,6 +77,7 @@ export function SellerTable({ items, onSelect }: {
   }
 
   const active = menu?.seller.status === "active";
+  const canManage = menu !== null && menu.seller.status !== "archived";
 
   return (
     <>
@@ -92,9 +102,6 @@ export function SellerTable({ items, onSelect }: {
                       {seller.phone_e164.replace(brazilianPhone, "$1 $2 $3 $4")}
                     </Typography>
                   )}
-                  <Typography component="div" color="text.secondary" variant="caption">
-                    UUID <Box component="code">{seller.id}</Box>
-                  </Typography>
                 </TableCell>
                 <TableCell>
                   <Chip size="small" label={statusText[seller.status]} variant="outlined" icon={statusIcon[seller.status]}
@@ -103,13 +110,11 @@ export function SellerTable({ items, onSelect }: {
                 <TableCell sx={desktopCell}>{seller.status === "active" ? connectionText[seller.connection_status] : "—"}</TableCell>
                 <TableCell sx={desktopCell}>{dateFormat.format(new Date(seller.created_at))}</TableCell>
                 <TableCell align="right">
-                  {seller.status !== "archived" && (
-                    <IconButton aria-label={`Ações de ${seller.name}`} aria-haspopup="menu"
-                      aria-expanded={menu?.seller.id === seller.id ? "true" : undefined}
-                      onClick={(event) => openMenu(event, seller)}>
-                      <MoreHorizRounded />
-                    </IconButton>
-                  )}
+                  <IconButton aria-label={`Ações de ${seller.name}`} aria-haspopup="menu"
+                    aria-expanded={menu?.seller.id === seller.id ? "true" : undefined}
+                    onClick={(event) => openMenu(event, seller)}>
+                    <MoreHorizRounded />
+                  </IconButton>
                 </TableCell>
               </TableRow>
             ))}
@@ -117,21 +122,29 @@ export function SellerTable({ items, onSelect }: {
         </Table>
       </TableContainer>
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        <MenuItem onClick={() => select("generatePassword")}>
-          <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon>
-          {menu?.seller.has_password ? "Gerar nova senha" : "Gerar senha"}
+        <MenuItem onClick={showUuid}>
+          <ListItemIcon><FingerprintRounded fontSize="small" /></ListItemIcon>Ver UUID
         </MenuItem>
-        {active
+        {canManage && (
+          <MenuItem onClick={() => select("generatePassword")}>
+            <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon>
+            {menu.seller.has_password ? "Gerar nova senha" : "Gerar senha"}
+          </MenuItem>
+        )}
+        {canManage && (active
           ? <MenuItem onClick={() => select("disable")}>
               <ListItemIcon><BlockRounded fontSize="small" /></ListItemIcon>Desativar
             </MenuItem>
           : <MenuItem onClick={() => select("activate")}>
               <ListItemIcon><CheckCircleOutlineRounded fontSize="small" /></ListItemIcon>Reativar
-            </MenuItem>}
-        <MenuItem sx={{ color: "error.main" }} onClick={() => select("archive")}>
-          <ListItemIcon><ArchiveOutlined fontSize="small" color="error" /></ListItemIcon>Excluir
-        </MenuItem>
+            </MenuItem>)}
+        {canManage && (
+          <MenuItem sx={{ color: "error.main" }} onClick={() => select("archive")}>
+            <ListItemIcon><ArchiveOutlined fontSize="small" color="error" /></ListItemIcon>Excluir
+          </MenuItem>
+        )}
       </Menu>
+      {uuidSeller && <SellerUuidDialog seller={uuidSeller} onClose={() => setUuidSeller(null)} />}
     </>
   );
 }
