@@ -43,6 +43,7 @@ O navegador carrega a página na Vercel, e o servidor Next.js chama a API pelo h
 ## Decisões para o MVP
 
 - A área do vendedor usa a sessão autenticada para solicitar o QR Code ao servidor Next.js, que encaminha a operação ao FastAPI. O FastAPI valida senhas, sessões e permissões dos dois tipos de conta.
-- A tarefa agendada do Coolify chama o FastAPI no próprio container do backend. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
+- Uma tarefa agendada do Coolify executa o provisionamento de grupos no container `backend`. O processo usa a conexão confirmada que já foi gravada no PostgreSQL. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
+- A tarefa de processamento de acompanhamentos prevista para `FU-06` chama o FastAPI no próprio container do backend.
 - O desenvolvimento do domínio pode usar um adaptador simulado enquanto o ambiente do Evolution é validado. Os nomes e payloads brutos externos ficam encapsulados no adaptador da versão fixada.
 - A estratégia de produção com Evolution é avaliada no piloto. Caso a Plataforma do WhatsApp Business seja adotada, um envio fora da janela de 24 horas requer um modelo aprovado. [Política de Mensagens do WhatsApp Business](https://business.whatsapp.com/policy?lang=pt_BR).

@@ -11,6 +11,9 @@ class EvolutionUnavailable(RuntimeError):
     pass
 
 
+GROUP_SUBJECT_MAX_LENGTH = 100
+
+
 class NoRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -57,7 +60,17 @@ def instance_state(key: str) -> str | None:
 
 
 def create_instance(key: str) -> None:
-    result = request("/instance/create", {"instanceName": key, "integration": "WHATSAPP-BAILEYS", "qrcode": False})
+    result = request(
+        "/instance/create",
+        {
+            "instanceName": key,
+            "integration": "WHATSAPP-BAILEYS",
+            "qrcode": False,
+            "readMessages": False,
+            "readStatus": False,
+            "syncFullHistory": False,
+        },
+    )
     instance = result.get("instance") if isinstance(result, dict) else None
     if not isinstance(instance, dict) or instance.get("instanceName") != key:
         raise EvolutionUnavailable("Unexpected Evolution instance creation response")
@@ -94,3 +107,31 @@ def start_connection(key: str) -> str | None:
     ):
         raise EvolutionUnavailable("Unexpected Evolution QR format")
     return image
+
+
+def create_management_group(key: str, subject: str, description: str, owner: str) -> str:
+    result = request(
+        f"/group/create/{quote(key, safe='')}",
+        {
+            "subject": subject[:GROUP_SUBJECT_MAX_LENGTH].rstrip(),
+            "description": description,
+            "participants": [owner.removeprefix("+")],
+        },
+    )
+    group_id = result.get("id") if isinstance(result, dict) else None
+    if not isinstance(group_id, str) or not re.fullmatch(r"[0-9]+(?:-[0-9]+)?@g\.us", group_id):
+        raise EvolutionUnavailable("Unexpected Evolution group response")
+    return group_id
+
+
+def send_group_text(key: str, group_id: str, text: str) -> str:
+    result = request(f"/message/sendText/{quote(key, safe='')}", {"number": group_id, "text": text})
+    message_key = result.get("key") if isinstance(result, dict) else None
+    if not isinstance(message_key, dict) or message_key.get("remoteJid") != group_id:
+        raise EvolutionUnavailable("Unexpected Evolution group message destination")
+    message_id = message_key.get("id")
+    if message_key.get("fromMe") is not True or not isinstance(message_id, str) or not 1 <= len(message_id) <= 128:
+        raise EvolutionUnavailable("Unexpected Evolution group message response")
+    if "\x00" in message_id:
+        raise EvolutionUnavailable("Invalid Evolution group message identifier")
+    return message_id
