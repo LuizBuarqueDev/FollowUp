@@ -12,6 +12,7 @@ class EvolutionUnavailable(RuntimeError):
 
 
 GROUP_SUBJECT_MAX_LENGTH = 100
+GROUP_JID = re.compile(r"[0-9]+(?:-[0-9]+)?@g\.us")
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -119,9 +120,22 @@ def create_management_group(key: str, subject: str, description: str, owner: str
         },
     )
     group_id = result.get("id") if isinstance(result, dict) else None
-    if not isinstance(group_id, str) or not re.fullmatch(r"[0-9]+(?:-[0-9]+)?@g\.us", group_id):
+    if not isinstance(group_id, str) or not GROUP_JID.fullmatch(group_id):
         raise EvolutionUnavailable("Unexpected Evolution group response")
     return group_id
+
+
+def participates_in_group(key: str, group_id: str) -> bool:
+    groups = request(f"/group/fetchAllGroups/{quote(key, safe='')}?getParticipants=false")
+    if not isinstance(groups, list):
+        raise EvolutionUnavailable("Unexpected Evolution group list")
+    ids = []
+    for group in groups:
+        jid = group.get("id") if isinstance(group, dict) else None
+        if not isinstance(jid, str) or not GROUP_JID.fullmatch(jid):
+            raise EvolutionUnavailable("Unexpected Evolution group in list")
+        ids.append(jid)
+    return group_id in ids
 
 
 def send_group_text(key: str, group_id: str, text: str) -> str:
