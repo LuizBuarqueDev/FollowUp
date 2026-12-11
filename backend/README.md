@@ -31,5 +31,3 @@ python -m app.admin.bootstrap --email admin@example.invalid
 ```
 
 Abra `/admin/login` no endereço do frontend. Cada vendedor recebe um usuário único. No menu da conta, use **Gerar senha** ou **Gerar nova senha**. A senha tem oito dígitos e fica disponível para cópia apenas na emissão. Ao entrar em `/seller/login`, o vendedor ativo vê o QR Code automaticamente ou a confirmação de que já está conectado. Administradores adicionais são criados pelo mesmo comando privado. [Contrato administrativo](../docs/contratos.md#administração-de-vendedores).
-
-teste
