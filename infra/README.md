@@ -47,6 +47,8 @@ Após publicar `FU-04`, conecte um vendedor de teste e aguarde a tela confirmar 
 
 O piloto precisa confirmar que o Evolution v2.3.8 e o WhatsApp aceitam criar o grupo com o próprio vendedor como único número enviado. Após essa confirmação, crie uma tarefa em **Scheduled Tasks** para o container `backend`, com o comando `python -m app.management_groups` e a frequência `* * * * *`. A tarefa inclui vendedores ativos cuja conexão já foi confirmada e processa até dez por ciclo. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).
 
+Para validar o agendamento, conecte o WhatsApp de um vendedor de teste que ainda não tenha grupo. Aguarde o próximo ciclo e confira **Recent executions** no Coolify e a chegada do grupo com as boas-vindas no WhatsApp. O estado `complete` de uma execução manual confirma aquele provisionamento. A execução automática é confirmada pelo histórico da tarefa e pelo grupo novo.
+
 Se a execução sinalizar `review_create` ou `review_welcome`, confira primeiro no WhatsApp se a operação ocorreu. O estado e os IDs podem ser consultados no PostgreSQL privado. Use a instância vinculada para conferir o identificador do grupo com o Evolution. O título sozinho pode coincidir com o de outro grupo. Encaminhe o caso para revisão com o resultado observado antes de qualquer reprocessamento.
 
 Se o vendedor saiu do grupo que aparece como `complete`, use o comando abaixo no terminal privado do `backend`, com o WhatsApp conectado. Troque `UUID_DO_VENDEDOR` pelo UUID copiado do painel.
