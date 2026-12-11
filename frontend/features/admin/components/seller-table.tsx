@@ -39,6 +39,7 @@ const connectionText: Record<Seller["connection_status"], string> = {
 };
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" });
 const desktopCell = { display: { xs: "none", sm: "table-cell" } } as const;
+const brazilianPhone = /^(\+55)(\d{2})(\d{4,5})(\d{4})$/;
 
 export function SellerTable({ items, onSelect }: {
   items: Seller[];
@@ -86,7 +87,14 @@ export function SellerTable({ items, onSelect }: {
               <TableRow key={seller.id} hover>
                 <TableCell component="th" scope="row" sx={{ py: 1.5, overflowWrap: "anywhere" }}>
                   <Typography variant="body2" sx={{ fontWeight: 650 }}>{seller.name}</Typography>
-                  {seller.phone_e164 && <Typography color="text.secondary" variant="caption">{seller.phone_e164}</Typography>}
+                  {seller.phone_e164 && (
+                    <Typography component="div" color="text.secondary" variant="caption">
+                      {seller.phone_e164.replace(brazilianPhone, "$1 $2 $3 $4")}
+                    </Typography>
+                  )}
+                  <Typography component="div" color="text.secondary" variant="caption">
+                    UUID <Box component="code">{seller.id}</Box>
+                  </Typography>
                 </TableCell>
                 <TableCell>
                   <Chip size="small" label={statusText[seller.status]} variant="outlined" icon={statusIcon[seller.status]}
