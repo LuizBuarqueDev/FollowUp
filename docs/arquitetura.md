@@ -1,6 +1,6 @@
 # Arquitetura inicial
 
-O FastAPI é responsável pelas regras de negócio. O PostgreSQL mantém o estado durável. O Coolify aciona a execução periódica, e o Evolution mantém as sessões e executa operações do WhatsApp.
+O FastAPI é responsável pelas regras de negócio e inicia o executor de grupos. O PostgreSQL mantém o estado durável. O Coolify aciona tarefas de infraestrutura e o processamento periódico de acompanhamentos, e o Evolution mantém as sessões e executa operações do WhatsApp.
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ O navegador carrega a página na Vercel, e o servidor Next.js chama a API pelo h
 ## Decisões para o MVP
 
 - A área do vendedor usa a sessão autenticada para solicitar o QR Code ao servidor Next.js, que encaminha a operação ao FastAPI. O FastAPI valida senhas, sessões e permissões dos dois tipos de conta.
-- Uma tarefa agendada do Coolify executa o provisionamento de grupos no container `backend`. Ela consulta o PostgreSQL para executar o trabalho registrado após um pareamento por QR Code. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
+- O FastAPI inicia o executor de grupos em segundo plano. O PostgreSQL acorda o executor após a confirmação do pareamento por QR Code e guarda os trabalhos pendentes para retomada após falhas ou reinícios. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
 - A tarefa de processamento de acompanhamentos prevista para `FU-06` chama o FastAPI no próprio container do backend.
 - O desenvolvimento do domínio pode usar um adaptador simulado enquanto o ambiente do Evolution é validado. Os nomes e payloads brutos externos ficam encapsulados no adaptador da versão fixada.
 - A estratégia de produção com Evolution é avaliada no piloto. Caso a Plataforma do WhatsApp Business seja adotada, um envio fora da janela de 24 horas requer um modelo aprovado. [Política de Mensagens do WhatsApp Business](https://business.whatsapp.com/policy?lang=pt_BR).

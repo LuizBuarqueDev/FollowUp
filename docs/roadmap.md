@@ -66,6 +66,8 @@ O intervalo mínimo entre as verificações foi reduzido para 30 segundos. Com P
 
 Em `FU-04`, a criação e a verificação automáticas passaram a depender de um QR Code emitido pelo FollowUp e de seu pareamento confirmado. O teste com PostgreSQL, Redis e Evolution simulado confirmou a primeira criação, o reaproveitamento de um grupo acessível, a substituição após novo pareamento e o encerramento de uma verificação inconclusiva. A retomada da conexão sem QR Code e os ciclos sem trabalho registrado ficaram sem chamadas ao Evolution. A validação dessa mudança no Coolify segue pendente.
 
+O FastAPI passou a iniciar o executor de grupos no próprio processo. Um teste HTTP com PostgreSQL, Redis e Evolution simulado confirmou o disparo após o commit do pareamento, a resposta da API antes da criação do grupo, a exclusão mútua com uma execução manual e a retomada de trabalho pendente após reiniciar. A publicação dessa mudança e a desativação da tarefa antiga de grupos no Coolify seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

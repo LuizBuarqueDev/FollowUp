@@ -1,4 +1,7 @@
 import logging
+from asyncio import to_thread
+from contextlib import asynccontextmanager
+from threading import Event, Thread
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Response
@@ -7,9 +10,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.admin.routes import router as admin_router
 from app.config import frontend_origin
 from app.connection_routes import router as connection_router
+from app.group_worker import serve_group_jobs
 from app.seller_routes import router as seller_router
 
-app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop = Event()
+    worker = Thread(target=serve_group_jobs, args=(stop,), name="management-groups", daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await to_thread(worker.join, 8)
+
+
+app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 logger = logging.getLogger(__name__)
 
 origin = frontend_origin()

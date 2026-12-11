@@ -1,6 +1,7 @@
 import argparse
 import logging
 from datetime import datetime
+from threading import Event
 from typing import NamedTuple
 from uuid import UUID
 
@@ -109,7 +110,7 @@ def replace_missing_group(db, seller_id: UUID, *, after_pairing: bool = False) -
     return True
 
 
-def check_paired_groups(db, seller_id: UUID | None) -> None:
+def check_paired_groups(db, seller_id: UUID | None, stop: Event | None) -> None:
     pairings = db.execute(
         """
         SELECT group_link.id, group_link.seller_id, instance.qr_paired_at FROM management_groups AS group_link
@@ -125,6 +126,8 @@ def check_paired_groups(db, seller_id: UUID | None) -> None:
         (seller_id, seller_id, PAIRING_CHECK_BATCH_SIZE),
     ).fetchall()
     for group_link_id, candidate_id, paired_at in pairings:
+        if stop is not None and stop.is_set():
+            return
         try:
             replace_missing_group(db, candidate_id, after_pairing=True)
         except GroupReplacementUnavailable as error:
@@ -275,7 +278,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
 
 def run(
     seller_id: UUID | None = None, *, replace_missing: bool = False, adopt_group: str | None = None,
-    retry_reviewed: bool = False,
+    retry_reviewed: bool = False, stop: Event | None = None,
 ) -> None:
     recovering_review = adopt_group is not None or retry_reviewed
     if (replace_missing or recovering_review) and seller_id is None:
@@ -307,7 +310,7 @@ def run(
         if recovering_review:
             recover_reviewed_creation(db, seller_id, adopt_group)
         if not replace_missing and not recovering_review:
-            check_paired_groups(db, seller_id)
+            check_paired_groups(db, seller_id, stop)
         ready = db.execute(
             """
             SELECT group_link.id, group_link.state FROM management_groups AS group_link
@@ -322,8 +325,10 @@ def run(
             (*scope, BATCH_SIZE),
         ).fetchall()
         for group_link_id, state in ready:
+            if stop is not None and stop.is_set():
+                return
             advanced = advance(db, group_link_id, state)
-            if advanced and state == "pending":
+            if advanced and state == "pending" and (stop is None or not stop.is_set()):
                 advance(db, group_link_id, "linked")
 
         if seller_id is not None:
