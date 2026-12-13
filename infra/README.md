@@ -61,6 +61,12 @@ O executor mantém o vínculo enquanto o vendedor ainda participa do grupo. Se a
 
 O comando diferencia uma falha ao confirmar o titular de uma falha ao consultar a lista de grupos. A lista usa um timeout de 45 segundos, pois o Evolution consulta a foto de cada grupo ao montar a resposta. Se a consulta falhar, o vínculo permanece salvo. [Implementação da listagem no Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts).
 
+## Testar o cadastro de contatos
+
+O Compose local usa dois minutos entre o cadastro e o vencimento de um novo acompanhamento. Em outro ambiente de teste, defina `FOLLOWUP_TEST_FOLLOWUP_MINUTES=2` no container `backend`. O teste de `FU-05` verifica a gravação do vencimento e a confirmação no grupo. O envio de acompanhamento pertence a `FU-07`.
+
+Para testar com eventos fictícios, configure um `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN` exclusivo do ambiente de teste e envie o evento para a rota interna do backend com o cabeçalho `X-FollowUp-Webhook-Token`. Use o [contrato do webhook](../docs/contratos.md#webhook-do-evolution). A autorização de mensagens reais depende da validação `VAL-02`, inclusive da proteção de conteúdo fora do grupo. A revisão fixada do Evolution imprime a estrutura da mensagem no log antes de emitir o webhook. Valide uma versão ou configuração com os logs protegidos antes de conectar contas reais para esse teste. [Código do Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts).
+
 ## Backup e restauração
 
 No Coolify, configure uma tarefa em **Scheduled Tasks** para o container `postgres` com o comando `/usr/local/bin/followup-backup`. Para executar às 03h no horário de Brasília, use `0 6 * * *` se o servidor estiver em UTC. Execute a primeira tarefa manualmente e confira o caminho retornado. O tempo limite deve comportar os dois dumps. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).

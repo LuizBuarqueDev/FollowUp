@@ -68,6 +68,8 @@ Em `FU-04`, a criação e a verificação automáticas passaram a depender de um
 
 O FastAPI passou a iniciar o executor de grupos no próprio processo. Um teste HTTP com PostgreSQL, Redis e Evolution simulado confirmou o disparo após o commit do pareamento, a resposta da API antes da criação do grupo, a exclusão mútua com uma execução manual e a retomada de trabalho pendente após reiniciar. A publicação dessa mudança e a desativação da tarefa antiga de grupos no Coolify seguem pendentes.
 
+Em `FU-05`, o receptor privado valida a credencial, a instância, o grupo vigente e o titular antes de interpretar o cartão encaminhado. O teste HTTP com PostgreSQL e Evolution simulado confirmou o descarte fora do grupo, a deduplicação concorrente, o isolamento entre vendedores, a confirmação no grupo e a revisão após uma resposta incerta. O ambiente local gravou o vencimento 120 segundos após o cadastro e preservou o prazo no reencaminhamento. A ingestão com contas reais segue pendente da `VAL-02`, incluindo a proteção dos logs no Evolution.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

@@ -18,6 +18,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `message_logs` | `id`, `seller_id`, `instance_id`, `followup_id` quando aplicável, tipo de operação, identificador da tentativa, versão do modelo quando usada, estado, referência externa, motivo sanitizado e datas. Preserva tentativas de follow-up e mensagens operacionais do grupo. |
 | `global_settings` | Registro único com `default_followup_days` inicial de `14`. A referência do modelo padrão e os metadados da última alteração entram com a configuração dos envios. |
 | `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. |
+| `contact_receipts` | Confirmação de cadastro no grupo, com `event_id` único, `seller_id`, `followup_id`, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. As chaves estrangeiras exigem que o evento e o acompanhamento pertençam ao mesmo vendedor. |
 
 ## Integridade
 

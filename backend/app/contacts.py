@@ -1,4 +1,5 @@
 from app.database import APP_WORK_CHANNEL, connect
+from app.followup_timing import followup_delay_minutes
 from app.forwarded_contact import GroupMessage, contact_from_message, group_message
 
 
@@ -66,10 +67,9 @@ def ingest_forwarded_contact(payload: dict) -> None:
             followup = db.execute(
                 """
                 INSERT INTO followups (seller_id, customer_id, due_at)
-                SELECT %s, %s, %s + default_followup_days * interval '24 hours'
-                FROM global_settings WHERE singleton RETURNING id
+                VALUES (%s, %s, %s + %s * interval '1 minute') RETURNING id
                 """,
-                (seller_id, customer[0], customer[1]),
+                (seller_id, customer[0], customer[1], followup_delay_minutes(db)),
             ).fetchone()
         else:
             followup = db.execute(

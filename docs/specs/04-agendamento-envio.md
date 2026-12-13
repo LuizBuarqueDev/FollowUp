@@ -5,6 +5,7 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 ## Agendamento
 
 - Criar um agendamento por novo cliente. Calcular o vencimento a partir da data de inclusão e do prazo global, que começa em 14 dias corridos. Armazenar instantes em UTC e tratar cada dia de prazo como 24 horas no MVP. Alterações globais afetam novos cadastros. Alterações individuais seguem a [especificação de comandos](05-comandos-administracao.md).
+- O ambiente local usa um prazo de dois minutos para novos contatos de teste. Outros ambientes de teste podem definir `FOLLOWUP_TEST_FOLLOWUP_MINUTES`. Agendamentos já gravados preservam o vencimento original.
 - O PostgreSQL guarda o vencimento (`due_at`) e o instante da próxima retentativa (`next_attempt_at`), quando aplicável. Uma tarefa agendada do Coolify aciona o processamento em lotes pelo [contrato interno](../contratos.md#processamento-periódico-pelo-coolify).
 - A reserva de um item é atômica, com prazo de expiração para recuperação. Apenas o processamento que ainda detém a reserva pode registrar a tentativa de envio. A reserva expirada pode voltar à fila se a tentativa externa ainda não tiver sido registrada.
 
