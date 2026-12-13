@@ -9,6 +9,7 @@ import psycopg
 
 from app import evolution
 from app.database import connect
+from app.followup_timing import followup_delay_label, followup_delay_minutes
 
 BATCH_SIZE = 10
 PAIRING_CHECK_BATCH_SIZE = 2
@@ -258,11 +259,11 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                     (group_id, paired_at, group_link_id),
                 )
             else:
-                days = db.execute("SELECT default_followup_days FROM global_settings WHERE singleton").fetchone()[0]
+                delay = followup_delay_label(followup_delay_minutes(db))
                 text = (
                     "Olá! Este grupo será usado para gerenciar seus acompanhamentos.\n\n"
                     "Para cadastrar um cliente, encaminhe o cartão de contato dele para este grupo.\n\n"
-                    f"O prazo padrão de acompanhamento é de {days} dias."
+                    f"O prazo padrão de acompanhamento é de {delay}."
                 )
                 message_id = evolution.send_group_text(instance_key, group_id, text)
                 db.execute(

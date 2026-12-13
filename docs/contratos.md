@@ -80,17 +80,21 @@ A opção privada `--replace-missing` exige `--seller-id` e faz uma verificaçã
 
 ## Webhook do Evolution
 
-Contrato previsto para a ingestão de eventos após a validação da origem e da autoria no Evolution fixado. Em `FU-04`, o webhook global fica desligado e o FollowUp cria instâncias sem configurar webhook. O provisionamento usa a confirmação da conexão no PostgreSQL.
+O receptor de `FU-05` fica desativado por padrão. O webhook global fica desligado e o FollowUp cria instâncias sem configurar webhook. O provisionamento de grupos usa a confirmação da conexão no PostgreSQL.
 
 | Rota privada | Credencial | Resposta |
 | --- | --- | --- |
-| `POST /internal/v1/webhooks/evolution` | Origem em rede privada e autenticação de serviço suportada pela versão ou pelo ingresso de rede. | `204` para evento aceito, ignorado ou já processado após resultado durável. `400` para conteúdo inválido, `401` ou `403` para acesso recusado e `503` se a persistência falhar. |
+| `POST /internal/v1/webhooks/evolution` | Rede privada e cabeçalho `X-FollowUp-Webhook-Token` igual a `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN`. | `204` para evento aceito, ignorado ou já processado. `400` para JSON inválido, `403` para credencial recusada, `404` quando desativado, `413` acima de 64 KiB e `503` se a persistência falhar. |
 
 O adaptador verifica a origem e valida os metadados mínimos do envelope. Para mensagens, resolve a instância, exige um vendedor ativo, compara o ID do chat com o ID exato do grupo vigente (`archived_at IS NULL`) e valida a autoria do titular. Se a verificação falhar, descarta o evento sem interpretar ou registrar o conteúdo, baixar mídias, confirmar leitura ou responder. Só depois dessas verificações o adaptador interpreta o tipo de conteúdo. Para estado de conexão, conserva identificadores e ordenação quando o provedor os oferecer. Se o evento puder estar fora de ordem ou desatualizado, consulta a situação atual antes de alterar a associação.
 
 O Evolution atua como dispositivo vinculado e pode receber eventos de outros chats. O webhook padrão permite selecionar tipos de evento. O filtro pelo ID exato do chat precisa ocorrer no ingresso privado, sem registrar o corpo bruto. Validar o descarte antes de habilitar uma assinatura de mensagens e manter o armazenamento de mensagens e a leitura automática desligados no Evolution. [Implementação do dispositivo vinculado](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts), [configuração de webhooks do Evolution](https://github.com/evolution-foundation/evolution-docs/blob/main/docs/02-Configuration/Webhooks.md).
 
 Eventos com efeito durável usam chave de deduplicação estável dentro da instância, definida por tipo com base no identificador ou na semântica observada na versão adotada. O processamento do cadastro e dos comandos grava a chave e a alteração no mesmo commit. A criação de grupo e as respostas do bot exigem intenções identificáveis separadas da transação de entrada.
+
+Em `FU-05`, o receptor aceita `messages.upsert` com `key.fromMe` verdadeiro e exige o telefone do titular em `key.participant` ou `key.participantAlt`. Telefones divergentes ou autoria sem telefone verificável são descartados. Após confirmar o grupo vigente, o receptor aceita um `contactMessage` com marca de encaminhamento e vCard de telefone único. O identificador da mensagem, o cadastro, o primeiro agendamento e a intenção de confirmar no grupo são gravados juntos. A reentrega do mesmo evento preserva esses registros. Um novo encaminhamento para o mesmo vendedor preserva o contato e o vencimento e gera uma confirmação com o estado atual.
+
+O prazo em minutos de `FOLLOWUP_TEST_FOLLOWUP_MINUTES`, quando configurado, vale para novos cadastros de teste. O Compose local usa dois minutos. Em outros ambientes, o prazo vem de `global_settings.default_followup_days` quando a variável está vazia.
 
 ## Processamento periódico pelo Coolify
 
