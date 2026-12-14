@@ -85,6 +85,21 @@ python -m app.followup_timing --test-minutes 2
 python -m app.followup_timing --use-default
 ```
 
+## Testar o envio de acompanhamentos
+
+O executor inicia junto com a API. Use um número de teste autorizado a receber o acompanhamento. No terminal privado do `backend`, confirme o prazo de teste com `python -m app.followup_timing --test-minutes 2` antes de compartilhar o cartão. O prazo vale para novos contatos.
+
+Após receber a confirmação no grupo, registre a autorização com o administrador cadastrado e a referência da evidência. Use a mesma combinação de vendedor e telefone para conferir o resultado.
+
+```sh
+python -m app.followup_admin --admin-email ADMIN_EMAIL consent granted --seller-id UUID_DO_VENDEDOR --phone +15550109001 --source teste --evidence REFERENCIA_DA_AUTORIZACAO
+python -m app.followup_admin --admin-email ADMIN_EMAIL status --seller-id UUID_DO_VENDEDOR --phone +15550109001
+```
+
+Se os dois minutos já passaram, o item autorizado fica elegível no próximo ciclo. O estado `sent` confirma que o Evolution aceitou a mensagem. Confira o recebimento no WhatsApp de teste. Para revogar a autorização, use `consent revoked` com a mesma identificação e a referência da revogação.
+
+Para trocar o texto, use `template --file CAMINHO_DO_TEXTO_UTF8` no mesmo comando privado. Cada edição cria uma versão. Se uma tentativa ficar em `uncertain`, consulte sua referência com `status` e use `reconcile accepted` ou `reconcile not-accepted` com `--attempt-id` e `--evidence` após confirmar o resultado no provedor.
+
 ## Backup e restauração
 
 No Coolify, configure uma tarefa em **Scheduled Tasks** para o container `postgres` com o comando `/usr/local/bin/followup-backup`. Para executar às 03h no horário de Brasília, use `0 6 * * *` se o servidor estiver em UTC. Execute a primeira tarefa manualmente e confira o caminho retornado. O tempo limite deve comportar os dois dumps. [Tarefas agendadas no Coolify](https://coolify.io/docs/core/automation/scheduled-tasks/create-a-task).
