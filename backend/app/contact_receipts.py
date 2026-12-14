@@ -3,7 +3,6 @@ from threading import Event
 from uuid import UUID
 
 from app import evolution
-from app.config import evolution_webhook_token
 from app.database import connect
 from app.management_groups import confirmed_owner
 
@@ -82,7 +81,7 @@ def send_receipt(db, event_id: UUID) -> None:
 
 
 def run(stop: Event) -> None:
-    if stop.is_set() or evolution_webhook_token() is None:
+    if stop.is_set():
         return
     with connect() as db:
         db.autocommit = True

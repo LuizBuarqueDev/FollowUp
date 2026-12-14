@@ -10,15 +10,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.admin.routes import router as admin_router
 from app.config import frontend_origin
 from app.connection_routes import router as connection_router
+from app.contact_settings import initialize_contact_settings
 from app.evolution_routes import router as evolution_router
 from app.group_worker import serve_group_jobs
 from app.seller_routes import router as seller_router
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
+    token = await to_thread(initialize_contact_settings)
+    app.state.evolution_webhook_token = token.encode()
     stop = Event()
-    worker = Thread(target=serve_group_jobs, args=(stop,), name="management-groups", daemon=True)
+    worker = Thread(target=serve_group_jobs, args=(stop, token), name="management-groups", daemon=True)
     worker.start()
     try:
         yield

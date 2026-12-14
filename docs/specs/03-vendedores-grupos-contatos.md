@@ -21,6 +21,7 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 
 ## Cadastro de contatos
 
+- Ao iniciar, gerar a credencial interna do webhook ou recuperar a credencial que já estiver no PostgreSQL. Configurar automaticamente a assinatura por instância, para cada vendedor ativo que tenha titular confirmado, conexão aberta e grupo vinculado. Retomar a assinatura após um novo QR Code e respeitar a pausa operacional definida para uma instância.
 - Aceitar um cartão de contato encaminhado que o adaptador reconheça no payload da versão adotada. Validar a indicação de encaminhamento e os campos usados para extrair e normalizar o telefone. Texto avulso, contatos inválidos, mensagens privadas e eventos de outros grupos ficam fora do fluxo de cadastro.
 - Registrar o evento, o contato e o agendamento inicial de forma atômica. O cadastro guarda nome, telefone, vendedor e data de inclusão. A confirmação no grupo informa o contato cadastrado e seu prazo após a gravação.
 - Para um contato já cadastrado pelo mesmo vendedor, informar a situação atual e preservar vencimento e histórico. Permitir o mesmo telefone em cadastros de vendedores distintos. O encaminhamento, por si só, mantém o consentimento pendente.

@@ -80,13 +80,13 @@ A opção privada `--replace-missing` exige `--seller-id` e faz uma verificaçã
 
 ## Webhook do Evolution
 
-O receptor de `FU-05` fica desativado por padrão. O webhook global fica desligado e o FollowUp cria instâncias sem configurar webhook. O comando privado `app.contact_webhook` configura `MESSAGES_UPSERT` apenas na instância do vendedor selecionado, depois de confirmar o vínculo do grupo e o titular conectado. O provisionamento de grupos usa a confirmação da conexão no PostgreSQL. [Procedimento de homologação](../infra/README.md#testar-o-cadastro-de-contatos).
+Na primeira inicialização, o FastAPI gera a credencial interna do webhook e a guarda no PostgreSQL. A API reutiliza a credencial ao reiniciar ou restaurar esse banco. O executor configura `MESSAGES_UPSERT` por instância para vendedores ativos, com WhatsApp conectado, grupo vigente e titular confirmado no Evolution. Instâncias existentes e novas seguem a mesma regra. O webhook global fica desligado. O executor retoma falhas pendentes e reaplica a configuração após um novo QR Code ou mudança da credencial do banco. Quando um vendedor é desativado, o executor encerra a assinatura que registrou para a instância. O comando privado `app.contact_webhook` permite pausar ou retomar uma instância individual. [Procedimento de homologação](../infra/README.md#testar-o-cadastro-de-contatos).
 
 | Rota privada | Credencial | Resposta |
 | --- | --- | --- |
-| `POST /internal/v1/webhooks/evolution` | Rede privada e cabeçalho `X-FollowUp-Webhook-Token` igual a `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN`. | `204` para evento aceito, ignorado ou já processado. `400` para JSON inválido, `403` para credencial recusada, `404` quando desativado, `413` acima de 64 KiB e `503` se a persistência falhar. |
+| `POST /internal/v1/webhooks/evolution` | Rede privada e cabeçalho `X-FollowUp-Webhook-Token` com a credencial que o backend configura no Evolution. | `204` para evento aceito, ignorado ou já processado. `400` para JSON inválido, `403` para credencial recusada, `413` acima de 64 KiB e `503` se a persistência falhar. |
 
-O adaptador verifica a origem e valida os metadados mínimos do envelope. Para mensagens, resolve a instância, exige um vendedor ativo, compara o ID do chat com o ID exato do grupo vigente (`archived_at IS NULL`) e valida a autoria do titular. Se a verificação falhar, descarta o evento sem interpretar ou registrar o conteúdo, baixar mídias, confirmar leitura ou responder. Só depois dessas verificações o adaptador interpreta o tipo de conteúdo. Para estado de conexão, conserva identificadores e ordenação quando o provedor os oferecer. Se o evento puder estar fora de ordem ou desatualizado, consulta a situação atual antes de alterar a associação.
+O adaptador verifica a origem e valida os metadados mínimos do envelope. Para mensagens, resolve a instância, exige um vendedor ativo e uma assinatura sem pausa operacional, compara o ID do chat com o ID exato do grupo vigente (`archived_at IS NULL`) e valida a autoria do titular. Se a verificação falhar, descarta o evento sem interpretar ou registrar o conteúdo, baixar mídias, confirmar leitura ou responder. Só depois dessas verificações o adaptador interpreta o tipo de conteúdo. Para estado de conexão, conserva identificadores e ordenação quando o provedor os oferecer. Se o evento puder estar fora de ordem ou desatualizado, consulta a situação atual antes de alterar a associação.
 
 O Evolution atua como dispositivo vinculado e pode receber eventos de outros chats. O webhook padrão permite selecionar tipos de evento. O filtro pelo ID exato do chat precisa ocorrer no ingresso privado, sem registrar o corpo bruto. Validar o descarte antes de habilitar uma assinatura de mensagens e manter o armazenamento de mensagens e a leitura automática desligados no Evolution. [Implementação do dispositivo vinculado](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts), [configuração de webhooks do Evolution](https://github.com/evolution-foundation/evolution-docs/blob/main/docs/02-Configuration/Webhooks.md).
 
@@ -94,15 +94,11 @@ Eventos com efeito durável usam chave de deduplicação estável dentro da inst
 
 Em `FU-05`, o receptor aceita `messages.upsert` com `key.fromMe` verdadeiro e exige o telefone do titular em `key.participant` ou `key.participantAlt`. Telefones divergentes ou autoria sem telefone verificável são descartados. Após confirmar o grupo vigente, o receptor aceita um `contactMessage` com marca de encaminhamento e vCard de telefone único. O identificador da mensagem, o cadastro, o primeiro agendamento e a intenção de confirmar no grupo são gravados juntos. A reentrega do mesmo evento preserva esses registros. Um novo encaminhamento para o mesmo vendedor preserva o contato e o vencimento e gera uma confirmação com o estado atual.
 
-O prazo em minutos de `FOLLOWUP_TEST_FOLLOWUP_MINUTES`, quando configurado, vale para novos cadastros de teste. O Compose local usa dois minutos. Em outros ambientes, o prazo vem de `global_settings.default_followup_days` quando a variável está vazia.
+O prazo em `contact_service_settings.test_followup_minutes`, quando definido, vale para novos cadastros de teste. Um banco novo no Compose local começa com dois minutos. O backend importa uma configuração legada de teste ao inicializar o registro pela primeira vez. Sem prazo de teste gravado, vale `global_settings.default_followup_days`. Os acompanhamentos existentes preservam seus vencimentos.
 
-## Processamento periódico pelo Coolify
+## Processamento periódico de acompanhamentos
 
-| Rota privada | Credencial | Resposta |
-| --- | --- | --- |
-| `POST /internal/v1/followups/process` | Token de serviço no cabeçalho `Authorization`, fornecido ao container do backend pela variável `FOLLOWUP_SCHEDULER_TOKEN`. | `200` com contadores do lote, `401` ou `403` para acesso recusado e `503` quando o backend não puder processar ou registrar o lote com segurança. |
-
-A chamada não tem corpo. Em `FU-06`, a tarefa programada executará `python -m app.run_followups` no container `backend`. O comando chamará a rota em `http://127.0.0.1:8000`, registrará os contadores e retornará erro se a chamada falhar. O FastAPI limita o lote, reserva os itens vencidos e aplica as regras de envio. O próximo ciclo respeita as reservas e tentativas já gravadas, inclusive após um timeout.
+Em `FU-06`, o FastAPI iniciará um executor em segundo plano no próprio backend. Cada ciclo limita o lote, reserva itens vencidos atomicamente no PostgreSQL e registra os contadores. O próximo ciclo respeita as reservas e tentativas já gravadas, inclusive após um timeout.
 
 ```json
 {
