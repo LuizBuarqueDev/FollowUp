@@ -54,17 +54,25 @@ def group_message(payload: dict) -> GroupMessage | None:
     return GroupMessage(instance, group, phones.pop(), message_id, data)
 
 
-def contact_from_message(data: dict) -> Contact | None:
+def contacts_from_message(data: dict) -> list[Contact]:
     body = data.get("message")
-    if data.get("messageType") != "contactMessage" or not isinstance(body, dict):
-        return None
-    card = body.get("contactMessage")
-    if not isinstance(card, dict):
-        return None
-    context = card.get("contextInfo")
-    if not isinstance(context, dict) or context.get("isForwarded") is not True:
-        return None
-    return vcard_contact(card.get("vcard"), card.get("displayName"))
+    message_type = data.get("messageType")
+    if not isinstance(body, dict) or message_type not in ("contactMessage", "contactsArrayMessage"):
+        return []
+    content = body.get(message_type)
+    if not isinstance(content, dict):
+        return []
+    cards = [content] if message_type == "contactMessage" else content.get("contacts")
+    if not isinstance(cards, list):
+        return []
+    contacts = {}
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        contact = vcard_contact(card.get("vcard"), card.get("displayName"))
+        if contact is not None:
+            contacts.setdefault(contact.phone, contact)
+    return list(contacts.values())
 
 
 def vcard_contact(value: object, display_name: object) -> Contact | None:

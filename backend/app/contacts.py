@@ -1,6 +1,6 @@
 from app.database import APP_WORK_CHANNEL, connect
 from app.followup_timing import followup_delay_minutes
-from app.forwarded_contact import GroupMessage, contact_from_message, group_message
+from app.forwarded_contact import Contact, GroupMessage, contacts_from_message, group_message
 
 
 def authorized_group(db, event: GroupMessage):
@@ -34,7 +34,7 @@ def authorized_group(db, event: GroupMessage):
     return (instance_id, seller_id, group[0]) if group else None
 
 
-def ingest_forwarded_contact(payload: dict) -> None:
+def ingest_group_contacts(payload: dict) -> None:
     event = group_message(payload)
     if event is None:
         return
@@ -42,8 +42,8 @@ def ingest_forwarded_contact(payload: dict) -> None:
         scope = authorized_group(db, event)
         if scope is None:
             return
-        contact = contact_from_message(event.data)
-        if contact is None:
+        contacts = contacts_from_message(event.data)
+        if not contacts:
             return
         instance_id, seller_id, group_id = scope
         received = db.execute(
@@ -56,36 +56,50 @@ def ingest_forwarded_contact(payload: dict) -> None:
         ).fetchone()
         if received is None:
             return
-
-        customer = db.execute(
-            """
-            INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
-            ON CONFLICT (seller_id, phone_e164) DO NOTHING RETURNING id, created_at
-            """,
-            (seller_id, contact.name, contact.phone),
-        ).fetchone()
-        if customer:
-            followup = db.execute(
+        event_id = received[0]
+        delay_minutes = followup_delay_minutes(db)
+        register_contact(db, seller_id, event_id, contacts[0], delay_minutes)
+        for position, contact in enumerate(contacts[1:], start=1):
+            (item_event_id,) = db.execute(
                 """
-                INSERT INTO followups (seller_id, customer_id, due_at)
-                VALUES (%s, %s, %s + %s * interval '1 minute') RETURNING id
+                INSERT INTO processed_events (instance_id, seller_id, group_id, event_type, dedupe_key)
+                VALUES (%s, %s, %s, 'shared_contact_item', %s) RETURNING id
                 """,
-                (seller_id, customer[0], customer[1], followup_delay_minutes(db)),
+                (instance_id, seller_id, group_id, f"{event_id}:{position}"),
             ).fetchone()
-        else:
-            followup = db.execute(
-                """
-                SELECT followup.id FROM customers AS customer
-                JOIN followups AS followup ON followup.customer_id = customer.id
-                WHERE customer.seller_id = %s AND customer.phone_e164 = %s
-                """,
-                (seller_id, contact.phone),
-            ).fetchone()
-        if followup is None:
-            raise RuntimeError("Missing contact follow-up data")
-
-        db.execute(
-            "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
-            (received[0], seller_id, followup[0], customer is not None),
-        )
+            register_contact(db, seller_id, item_event_id, contact, delay_minutes)
         db.execute("SELECT pg_notify(%s, '')", (APP_WORK_CHANNEL,))
+
+
+def register_contact(db, seller_id, event_id, contact: Contact, delay_minutes: int) -> None:
+    customer = db.execute(
+        """
+        INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
+        ON CONFLICT (seller_id, phone_e164) DO NOTHING RETURNING id, created_at
+        """,
+        (seller_id, contact.name, contact.phone),
+    ).fetchone()
+    if customer:
+        followup = db.execute(
+            """
+            INSERT INTO followups (seller_id, customer_id, due_at)
+            VALUES (%s, %s, %s + %s * interval '1 minute') RETURNING id
+            """,
+            (seller_id, customer[0], customer[1], delay_minutes),
+        ).fetchone()
+    else:
+        followup = db.execute(
+            """
+            SELECT followup.id FROM customers AS customer
+            JOIN followups AS followup ON followup.customer_id = customer.id
+            WHERE customer.seller_id = %s AND customer.phone_e164 = %s
+            """,
+            (seller_id, contact.phone),
+        ).fetchone()
+    if followup is None:
+        raise RuntimeError("Missing contact follow-up data")
+
+    db.execute(
+        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
+        (event_id, seller_id, followup[0], customer is not None),
+    )

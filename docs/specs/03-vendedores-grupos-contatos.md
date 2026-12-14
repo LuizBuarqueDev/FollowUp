@@ -22,9 +22,9 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 ## Cadastro de contatos
 
 - Ao iniciar, gerar a credencial interna do webhook ou recuperar a credencial que já estiver no PostgreSQL. Configurar automaticamente a assinatura por instância, para cada vendedor ativo que tenha titular confirmado, conexão aberta e grupo vinculado. Retomar a assinatura após um novo QR Code e respeitar a pausa operacional definida para uma instância.
-- Aceitar um cartão de contato encaminhado que o adaptador reconheça no payload da versão adotada. Validar a indicação de encaminhamento e os campos usados para extrair e normalizar o telefone. Texto avulso, contatos inválidos, mensagens privadas e eventos de outros grupos ficam fora do fluxo de cadastro.
+- Aceitar cartões compartilhados pelo menu de contatos do WhatsApp e cartões encaminhados. Aceitar um cartão avulso ou uma lista. Validar os campos usados para extrair e normalizar o telefone e cadastrar cada telefone válido uma vez por mensagem. Texto avulso, cartões inválidos, mensagens privadas e eventos de outros grupos ficam fora do fluxo de cadastro.
 - Registrar o evento, o contato e o agendamento inicial de forma atômica. O cadastro guarda nome, telefone, vendedor e data de inclusão. A confirmação no grupo informa o contato cadastrado e seu prazo após a gravação.
-- Para um contato já cadastrado pelo mesmo vendedor, informar a situação atual e preservar vencimento e histórico. Permitir o mesmo telefone em cadastros de vendedores distintos. O encaminhamento, por si só, mantém o consentimento pendente.
+- Para um contato já cadastrado pelo mesmo vendedor, informar a situação atual e preservar vencimento e histórico. Permitir o mesmo telefone em cadastros de vendedores distintos. O compartilhamento mantém o consentimento pendente.
 
 ## Critérios de aceite
 
@@ -34,5 +34,5 @@ Módulos 4, 5 e 6 · Tarefas `FU-03`, `FU-04` e `FU-05`
 | VEN-02 | Desativar um vendedor com histórico e acompanhar a preservação dos registros e o bloqueio de novos efeitos. |
 | GRP-01 | Parear a conta por QR Code e verificar título, descrição, vínculo e boas-vindas. Reconectar sem QR Code e verificar que o executor não consulta grupos. Parear novamente com o grupo acessível para verificar que ele é reutilizado. Sair do grupo, parear pelo QR Code e verificar que a API executa um único provisionamento após confirmar a perda de acesso. Reiniciar a API com trabalho pendente e verificar a retomada. |
 | GRP-02 | Enviar mensagens de teste no grupo vinculado, em outro grupo da mesma instância, em um grupo vinculado a outro vendedor e em conversa privada. Testar também remetente não autorizado, autoria incerta e resposta do FollowUp. Comprovar que só a mensagem do titular no grupo vinculado é processada e que as demais não geram leitura automática, registros de conteúdo, downloads ou respostas. |
-| CT-01 | Encaminhar cartão de contato e verificar nome, telefone normalizado, vendedor, data, agendamento inicial e confirmação no grupo. Enviar texto com telefone e verificar que o cadastro continua igual. |
+| CT-01 | Compartilhar um cartão e uma lista pelo menu Contato e encaminhar um cartão de outra conversa. Verificar nome, telefone normalizado, vendedor, data, agendamento inicial e confirmação no grupo. Incluir um cartão repetido, um inválido e um texto com telefone, e verificar que geram apenas os cadastros válidos e únicos. |
 | CT-02 | Reentregar o mesmo evento e depois encaminhar novamente o mesmo contato. O primeiro vendedor permanece com um cadastro e seu vencimento original. O segundo pode cadastrar o mesmo telefone de forma independente. |

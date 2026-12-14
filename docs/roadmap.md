@@ -78,6 +78,8 @@ A credencial do webhook passou a ser gerada e armazenada pelo backend no Postgre
 
 No piloto de `FU-05`, o backend respondeu `204` a um evento do Evolution durante o teste de encaminhamento. A assinatura, a conexão e a credencial estavam válidas, e o banco permaneceu sem cadastros ou confirmações. O contrato da revisão fixada confirmou que o envelope `sender` contém a conta vinculada. O adaptador agora usa esse campo após verificar `fromMe` e mantém a verificação do titular e do grupo no banco. O teste HTTP com dados fictícios confirmou um cartão com participante `@lid`, a rejeição de autores divergentes e de mensagens fora do grupo, a deduplicação e o vencimento de 120 segundos. Repetir o encaminhamento no WhatsApp após publicar a alteração para concluir a `VAL-02`.
 
+Com a correção de autoria publicada, o diagnóstico de `VAL-02` verificou que o Evolution entregou `contactsArrayMessage` no grupo vinculado, com múltiplos cartões e sem marca de encaminhamento. O teste manteve os dados pessoais fora dos logs e restaurou a assinatura original ao terminar. O adaptador agora também reconhece listas com um único cartão marcado como encaminhado. O teste HTTP com dados fictícios preservou o isolamento, a deduplicação e o vencimento de 120 segundos. Listas com mais de um cartão e cartões sem a marca continuam fora do aceite atual.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

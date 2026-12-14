@@ -71,7 +71,7 @@ A revisão fixada do Evolution escreve mensagens no console antes de emitir o we
 
 Com o serviço saudável, a API configura automaticamente a assinatura privada dos vendedores ativos com WhatsApp conectado, titular confirmado e grupo vinculado. Isso vale também para vendedores cadastrados depois do deploy. O executor reaplica a credencial após um novo pareamento e tenta novamente após falhas temporárias.
 
-Encaminhe um cartão fictício com telefone único pelo WhatsApp do vendedor para o grupo vinculado. Confira a confirmação no grupo, o vencimento no PostgreSQL e o descarte de mensagens privadas, de outro grupo, de outro remetente e do próprio FollowUp. Registre os resultados de `VAL-02` usando somente dados fictícios. Durante a homologação, o terminal privado do `backend` permite pausar uma instância e retomar a assinatura depois.
+Pelo WhatsApp do vendedor, use **Contato → Compartilhar** ou **Encaminhar** para enviar cartões fictícios ao grupo vinculado. Use um único telefone por cartão. Confira a confirmação de cada cadastro no grupo, o vencimento no PostgreSQL e o descarte de mensagens privadas, de outro grupo, de outro remetente e do próprio FollowUp. Registre os resultados de `VAL-02` usando somente dados fictícios. Durante a homologação, o terminal privado do `backend` permite pausar uma instância e retomar a assinatura depois.
 
 ```sh
 python -m app.contact_webhook disable --seller-id UUID_DO_VENDEDOR
