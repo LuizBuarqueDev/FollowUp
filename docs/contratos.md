@@ -100,11 +100,10 @@ O prazo em `contact_service_settings.test_followup_minutes`, quando definido, va
 
 ## Processamento periódico de acompanhamentos
 
-Em `FU-06`, o FastAPI iniciará um executor em segundo plano no próprio backend. Cada ciclo limita o lote, reserva itens vencidos atomicamente no PostgreSQL e registra os contadores. O próximo ciclo respeita as reservas e tentativas já gravadas, inclusive após um timeout.
+O FastAPI inicia o executor de acompanhamentos em segundo plano. A cada cinco segundos, ele pode reservar até cinco itens vencidos no PostgreSQL, com reserva de dois minutos. O envio só começa depois de confirmar o vendedor ativo, o consentimento, o titular da sessão e o modelo vigente. A reserva expirada é recuperada a partir do estado da tentativa durável.
 
 ```json
 {
-  "claimed": 3,
   "sent": 1,
   "deferred": 1,
   "blocked": 0,
@@ -113,4 +112,6 @@ Em `FU-06`, o FastAPI iniciará um executor em segundo plano no próprio backend
 }
 ```
 
-`claimed` conta itens reservados pelo ciclo. Os demais campos contam resultados desse conjunto. `deferred` indica retorno à fila para novo processamento, `blocked` indica bloqueio por condição de elegibilidade e `uncertain` indica conciliação pendente. O erro de um item com resultado registrado aparece nos contadores do lote. Identificadores de clientes e conteúdo das mensagens ficam no backend.
+O executor registra contadores por resultado. `deferred` indica retorno à fila, `blocked` indica falta de autorização e `uncertain` indica conciliação pendente. A chave da tentativa identifica a intenção antes da chamada ao Evolution. Um aceite do provedor deve identificar a mensagem e o telefone esperado. Um `429` explícito permite até duas retentativas com espera de 60 e 120 segundos. `401` e `403` do provedor encerram a tentativa por acesso recusado. Timeout, resposta ambígua e queda com tentativa aberta exigem conciliação. Identificadores de clientes, conteúdo da mensagem e credenciais ficam fora dos logs operacionais. [Contrato de envio do Evolution](https://skmtc.dev/evolution-foundation/apis/evolution-api-3/docs/message/sendText/%3Ainstance/post).
+
+O comando privado `app.followup_admin` registra o consentimento por vendedor e telefone em formato internacional, consulta o estado do acompanhamento, seleciona uma nova versão do modelo e concilia tentativas com evidência operacional. [Como testar o envio](../infra/README.md#testar-o-envio-de-acompanhamentos).

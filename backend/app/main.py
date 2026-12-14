@@ -1,5 +1,5 @@
 import logging
-from asyncio import to_thread
+from asyncio import gather, to_thread
 from contextlib import asynccontextmanager
 from threading import Event, Thread
 
@@ -12,6 +12,7 @@ from app.config import frontend_origin
 from app.connection_routes import router as connection_router
 from app.contact_settings import initialize_contact_settings
 from app.evolution_routes import router as evolution_router
+from app.followup_worker import serve_followups
 from app.group_worker import serve_group_jobs
 from app.seller_routes import router as seller_router
 
@@ -21,13 +22,17 @@ async def lifespan(app: FastAPI):
     token = await to_thread(initialize_contact_settings)
     app.state.evolution_webhook_token = token.encode()
     stop = Event()
-    worker = Thread(target=serve_group_jobs, args=(stop, token), name="management-groups", daemon=True)
-    worker.start()
+    workers = (
+        Thread(target=serve_group_jobs, args=(stop, token), name="management-groups", daemon=True),
+        Thread(target=serve_followups, args=(stop,), name="followups", daemon=True),
+    )
+    for worker in workers:
+        worker.start()
     try:
         yield
     finally:
         stop.set()
-        await to_thread(worker.join, 8)
+        await gather(*(to_thread(worker.join, 8) for worker in workers))
 
 
 app = FastAPI(title="FollowUp", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

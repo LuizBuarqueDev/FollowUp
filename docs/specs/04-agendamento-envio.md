@@ -16,6 +16,7 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 - Gravar a intenção de envio com identificador próprio antes da chamada externa. Ao receber confirmação de aceite do provedor, registrar sua referência quando disponível e encerrar o agendamento como `sent`. Registrar a condição de entrega separadamente se o provedor oferecer confirmação específica.
 - Em timeout com aceite desconhecido, ou recuperação após queda com uma tentativa externa aberta, registrar `uncertain`. A operação deve reconciliar o resultado usando evidência do provedor ou tratar a pendência manualmente. A retentativa automática exige evidência de que a mensagem anterior não foi aceita.
 - O MVP prevê um envio automático por cadastro. Recorrência e reativação após encerramento ficam como decisões de produto posteriores.
+- Durante o piloto, registrar a autorização pelo comando privado `app.followup_admin`. Se o prazo de dois minutos já passou quando a autorização for concedida, o executor reavalia o item no ciclo seguinte. A configuração do prazo continua no PostgreSQL.
 
 ## Modelo inicial
 

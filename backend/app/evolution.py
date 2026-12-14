@@ -11,9 +11,17 @@ class EvolutionUnavailable(RuntimeError):
     pass
 
 
+class EvolutionHTTPError(EvolutionUnavailable):
+    def __init__(self, status_code: int):
+        super().__init__(f"Unexpected Evolution HTTP status {status_code}")
+        self.status_code = status_code
+
+
 GROUP_SUBJECT_MAX_LENGTH = 100
 GROUP_LIST_TIMEOUT_SECONDS = 45
 GROUP_JID = re.compile(r"[0-9]+(?:-[0-9]+)?@g\.us")
+PHONE_JID = re.compile(r"([1-9][0-9]{1,14})(?::[0-9]+)?@s\.whatsapp\.net")
+LID_JID = re.compile(r"[0-9]+(?::[0-9]+)?@lid")
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -45,7 +53,7 @@ def request(
         error.close()
         if missing_allowed and error.code == 404:
             return None
-        raise EvolutionUnavailable(f"Unexpected Evolution HTTP status {error.code}") from None
+        raise EvolutionHTTPError(error.code) from None
     except TimeoutError:
         raise EvolutionUnavailable("Evolution request timed out") from None
     except URLError as error:
@@ -96,7 +104,7 @@ def owner_phone(key: str) -> str | None:
     jid = instance.get("ownerJid")
     if instance.get("connectionStatus") != "open" or not jid:
         return None
-    match = re.fullmatch(r"([1-9][0-9]{1,14})(?::[0-9]+)?@s\.whatsapp\.net", jid) if isinstance(jid, str) else None
+    match = PHONE_JID.fullmatch(jid) if isinstance(jid, str) else None
     if not match:
         raise EvolutionUnavailable("Evolution has not provided a phone JID")
     return f"+{match[1]}"
@@ -172,6 +180,29 @@ def send_group_text(key: str, group_id: str, text: str) -> str:
     message_key = result.get("key") if isinstance(result, dict) else None
     if not isinstance(message_key, dict) or message_key.get("remoteJid") != group_id:
         raise EvolutionUnavailable("Unexpected Evolution group message destination")
+    return accepted_message_id(message_key)
+
+
+def send_customer_text(key: str, phone: str, text: str) -> str:
+    number = phone.removeprefix("+")
+    result = request(f"/message/sendText/{quote(key, safe='')}", {"number": number, "text": text})
+    message_key = result.get("key") if isinstance(result, dict) else None
+    if not isinstance(message_key, dict):
+        raise EvolutionUnavailable("Unexpected Evolution customer message response")
+    destination = message_key.get("remoteJid")
+    if not isinstance(destination, str) or not (PHONE_JID.fullmatch(destination) or LID_JID.fullmatch(destination)):
+        raise EvolutionUnavailable("Unexpected Evolution customer message destination")
+    destinations = set()
+    for jid in (message_key.get("remoteJid"), message_key.get("remoteJidAlt")):
+        match = PHONE_JID.fullmatch(jid) if isinstance(jid, str) else None
+        if match:
+            destinations.add(match[1])
+    if destinations != {number}:
+        raise EvolutionUnavailable("Unexpected Evolution customer message destination")
+    return accepted_message_id(message_key)
+
+
+def accepted_message_id(message_key: dict) -> str:
     message_id = message_key.get("id")
     if message_key.get("fromMe") is not True or not isinstance(message_id, str) or not 1 <= len(message_id) <= 128:
         raise EvolutionUnavailable("Unexpected Evolution group message response")

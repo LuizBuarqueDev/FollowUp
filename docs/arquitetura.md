@@ -43,6 +43,6 @@ O navegador carrega a página na Vercel, e o servidor Next.js chama a API pelo h
 
 - A área do vendedor usa a sessão autenticada para solicitar o QR Code ao servidor Next.js, que encaminha a operação ao FastAPI. O FastAPI valida senhas, sessões e permissões dos dois tipos de conta.
 - O FastAPI inicia o executor de grupos em segundo plano. O PostgreSQL acorda o executor após a confirmação do pareamento por QR Code e guarda os trabalhos pendentes para retomada após falhas ou reinícios. O backend gera e guarda a credencial do webhook no PostgreSQL e configura a assinatura de mensagens por instância quando o vendedor tem conexão confirmada e grupo vinculado. O backend concentra as reservas, as chamadas ao Evolution e a classificação de resultados incertos.
-- Em `FU-06`, o backend iniciará o processamento periódico dos acompanhamentos e retomará os itens vencidos a partir do PostgreSQL.
+- O FastAPI inicia também o executor de acompanhamentos, que retoma os itens vencidos a partir do PostgreSQL e registra o resultado do envio pelo Evolution.
 - O desenvolvimento do domínio pode usar um adaptador simulado enquanto o ambiente do Evolution é validado. Os nomes e payloads brutos externos ficam encapsulados no adaptador da versão fixada.
 - A estratégia de produção com Evolution é avaliada no piloto. Caso a Plataforma do WhatsApp Business seja adotada, um envio fora da janela de 24 horas requer um modelo aprovado. [Política de Mensagens do WhatsApp Business](https://business.whatsapp.com/policy?lang=pt_BR).
