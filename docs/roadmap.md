@@ -76,6 +76,8 @@ O Coolify já executa o Evolution sem armazenar a saída no Docker e tem uma ins
 
 A credencial do webhook passou a ser gerada e armazenada pelo backend no PostgreSQL. O prazo de teste legado é importado uma vez e também fica no banco. Oito inicializações concorrentes leram a mesma credencial, e a recriação do container preservou a autenticação e o prazo de dois minutos. O teste HTTP confirmou o acesso privado, a rejeição de credencial incorreta e o cadastro único com vencimento em 120 segundos. A `FU-06` prevê a inicialização do executor periódico no backend.
 
+No piloto de `FU-05`, o backend respondeu `204` a um evento do Evolution durante o teste de encaminhamento. A assinatura, a conexão e a credencial estavam válidas, e o banco permaneceu sem cadastros ou confirmações. O contrato da revisão fixada confirmou que o envelope `sender` contém a conta vinculada. O adaptador agora usa esse campo após verificar `fromMe` e mantém a verificação do titular e do grupo no banco. O teste HTTP com dados fictícios confirmou um cartão com participante `@lid`, a rejeição de autores divergentes e de mensagens fora do grupo, a deduplicação e o vencimento de 120 segundos. Repetir o encaminhamento no WhatsApp após publicar a alteração para concluir a `VAL-02`.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

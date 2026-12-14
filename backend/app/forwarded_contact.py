@@ -44,8 +44,8 @@ def group_message(payload: dict) -> GroupMessage | None:
         return None
 
     phones = set()
-    for field in ("participant", "participantAlt"):
-        jid = key.get(field)
+    # Evolution's sender is the linked account, so it is only evidence of authorship after fromMe is checked.
+    for jid in (key.get("participant"), key.get("participantAlt"), payload.get("sender")):
         match = PHONE_JID.fullmatch(jid) if isinstance(jid, str) else None
         if match:
             phones.add("+" + match[1])
