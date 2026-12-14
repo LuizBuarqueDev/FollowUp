@@ -15,7 +15,7 @@ BATCH_SIZE = 5
 POLL_SECONDS = 5
 RETRY_SECONDS = 60
 MAX_ATTEMPTS = 3
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("uvicorn.error").getChild("followups")
 
 
 class Claim(NamedTuple):
@@ -212,7 +212,7 @@ def serve_followups(stop: Event) -> None:
                 except Exception as error:
                     logger.warning("Falha no processamento de acompanhamento (%s)", type(error).__name__)
             if claims:
-                logger.info("Acompanhamentos processados: %s", dict(results))
+                logger.info("Ciclo de acompanhamentos (%s reservados, %s)", len(claims), dict(results))
         except psycopg.Error as error:
             logger.warning("Fila de acompanhamentos indisponível (%s)", type(error).__name__)
         stop.wait(POLL_SECONDS)

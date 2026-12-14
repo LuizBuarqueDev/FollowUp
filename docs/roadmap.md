@@ -80,6 +80,8 @@ No piloto de `FU-05`, o backend respondeu `204` a um evento do Evolution durante
 
 No piloto `VAL-02`, o menu **Contato → Compartilhar** gerou `contactsArrayMessage` com vários cartões e sem marca de encaminhamento. O backend aceita esse formato e cartões avulsos do titular no grupo vinculado. Com PostgreSQL e Evolution simulado, o teste HTTP confirmou a deduplicação por telefone e pela mensagem, o isolamento de grupos e vendedores, o vencimento de 120 segundos, o desfazimento da transação em caso de falha e a confirmação independente por contato. O responsável relatou confirmação no grupo do WhatsApp real após a mudança. A verificação do registro correspondente no banco segue pendente porque o acesso SSH ao servidor expirou durante a tentativa. O processamento de vencidos e o envio ao cliente pertencem à `FU-06` e à `FU-07`.
 
+Em `FU-06` e `FU-07`, o FastAPI passou a reservar acompanhamentos vencidos, verificar consentimento e sessão e chamar o Evolution. Com PostgreSQL e Evolution simulado, o envio foi aceito uma única vez em 121,8 segundos após o cadastro, com reinício da API antes do vencimento. Os testes confirmaram exclusão entre reservas concorrentes, recuperação após expiração, bloqueio sem consentimento, revogação antes da chamada, retentativa após `429`, falha definitiva e retenção em `uncertain` após timeout ou interrupção entre o aceite e a gravação do resultado. A implantação e o recebimento pelo WhatsApp real seguem pendentes na `VAL-03`.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |
