@@ -67,6 +67,8 @@ services:
   evolution:
     <<: *service
     image: evoapicloud/evolution-api:v2.3.8
+    logging:
+      driver: none
     environment:
       SERVER_URL: http://evolution:8080
       AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Set EVOLUTION_API_KEY}

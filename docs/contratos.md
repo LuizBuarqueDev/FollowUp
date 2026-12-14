@@ -80,7 +80,7 @@ A opção privada `--replace-missing` exige `--seller-id` e faz uma verificaçã
 
 ## Webhook do Evolution
 
-O receptor de `FU-05` fica desativado por padrão. O webhook global fica desligado e o FollowUp cria instâncias sem configurar webhook. O provisionamento de grupos usa a confirmação da conexão no PostgreSQL.
+O receptor de `FU-05` fica desativado por padrão. O webhook global fica desligado e o FollowUp cria instâncias sem configurar webhook. O comando privado `app.contact_webhook` configura `MESSAGES_UPSERT` apenas na instância do vendedor selecionado, depois de confirmar o vínculo do grupo e o titular conectado. O provisionamento de grupos usa a confirmação da conexão no PostgreSQL. [Procedimento de homologação](../infra/README.md#testar-o-cadastro-de-contatos).
 
 | Rota privada | Credencial | Resposta |
 | --- | --- | --- |
