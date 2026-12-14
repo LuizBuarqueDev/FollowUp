@@ -3,8 +3,8 @@ from uuid import UUID, uuid4
 import psycopg
 from psycopg.errors import UniqueViolation
 
-from app import connection_cache, evolution
-from app.database import APP_WORK_CHANNEL, connect
+from app.core.database import APP_WORK_CHANNEL, connect
+from app.whatsapp import evolution, qr_cache
 
 
 class AccessError(RuntimeError):
@@ -69,7 +69,7 @@ def observe_instance(
 ) -> tuple[str, dict[str, str] | None]:
     provider_state = evolution.instance_state(key)
     if provider_state == "open":
-        connection_cache.clear_qr(key)
+        qr_cache.clear_qr(key)
         phone = evolution.owner_phone(key)
         if not phone:
             return "awaiting_scan", None
@@ -77,18 +77,18 @@ def observe_instance(
         return status, None
 
     if provider_state == "connecting":
-        qr = connection_cache.current_qr(key)
+        qr = qr_cache.current_qr(key)
         if qr or not start:
             return "awaiting_scan", qr
     else:
-        connection_cache.clear_qr(key)
+        qr_cache.clear_qr(key)
         if not start:
             return ("idle" if previous_status == "idle" else "disconnected"), None
 
     if provider_state is None:
         evolution.create_instance(key)
     image = evolution.start_connection(key)
-    qr = connection_cache.remember_qr(key, image) if image else None
+    qr = qr_cache.remember_qr(key, image) if image else None
     return "awaiting_scan", qr
 
 
@@ -136,7 +136,7 @@ def synchronize(
 def connection_status(digest: bytes, *, start: bool, session: bool) -> dict:
     with connect() as connection:
         seller_id, current_phone = lock_seller(connection, digest, session=session)
-        if not connection_cache.limit_requests(seller_id):
+        if not qr_cache.limit_requests(seller_id):
             raise AccessError(429, "Connection rate limit exceeded")
         if not start:
             result = synchronize(connection, seller_id, current_phone, start=False)

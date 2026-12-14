@@ -1,9 +1,8 @@
 import re
 from typing import NamedTuple
 
-from app.evolution import GROUP_JID
+from app.whatsapp.evolution import GROUP_JID, PHONE_JID
 
-PHONE_JID = re.compile(r"([1-9][0-9]{1,14})(?::[0-9]+)?@s\.whatsapp\.net")
 INSTANCE_KEY = re.compile(r"followup-[0-9a-f]{32}")
 MESSAGE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 PHONE = re.compile(r"\+[1-9][0-9]{1,14}")

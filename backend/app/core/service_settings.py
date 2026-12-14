@@ -2,7 +2,7 @@ import logging
 import os
 from secrets import token_hex
 
-from app.database import connect
+from app.core.database import connect
 
 
 MAX_TEST_FOLLOWUP_MINUTES = 2147483647

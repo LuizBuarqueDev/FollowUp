@@ -2,9 +2,9 @@ from uuid import UUID
 
 from psycopg.rows import dict_row
 
-from app.database import connect
-from app.seller_accounts import revoke_sessions
-from app.sellers import revoke_links
+from app.core.database import connect
+from app.sellers.accounts import revoke_sessions
+from app.sellers.service import revoke_links
 
 
 class SellerNotFound(RuntimeError):
@@ -24,9 +24,11 @@ def list_sellers(status: str, limit: int, offset: int) -> dict:
             items = cursor.execute(
                 """
                 SELECT seller.id, seller.name, (seller.password_hash IS NOT NULL) AS has_password,
-                       seller.phone_e164, seller.status, seller.created_at,
+                       seller.phone_e164, seller.status, seller.created_at, seller.created_by_admin_id,
+                       creator.email AS created_by_admin_email,
                        COALESCE(instance.connection_status, 'idle') AS connection_status
                 FROM sellers AS seller LEFT JOIN whatsapp_instances AS instance ON instance.seller_id = seller.id
+                LEFT JOIN admins AS creator ON creator.id = seller.created_by_admin_id
                 WHERE seller.status = ANY(%s)
                 ORDER BY seller.created_at DESC, seller.id DESC
                 LIMIT %s OFFSET %s

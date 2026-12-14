@@ -1,20 +1,32 @@
 import re
 import secrets
+from typing import NamedTuple
 from uuid import UUID, uuid4
 
-from app.database import connect
-from app.passwords import (
+from app.core.database import connect
+from app.core.security import (
     PASSWORD_MAX_LENGTH,
     SESSION_SECONDS,
     bearer_digest,
     check_login_limit,
     check_login_total,
     hash_password,
+    token_hash,
     verify_password,
 )
-from app.sellers import token_hash
 
 PASSWORD_MIN_LENGTH = 15
+
+
+class AdminSession(NamedTuple):
+    digest: bytes
+    id: UUID
+    email: str
+
+
+def active_admin_id(db, email: str) -> UUID | None:
+    row = db.execute("SELECT id FROM admins WHERE email = %s AND enabled", (email.strip().lower(),)).fetchone()
+    return row[0] if row else None
 
 
 def normalize_email(value: str) -> str:
@@ -61,7 +73,7 @@ def login(email: str, password: str) -> str | None:
         return token
 
 
-def identify_admin(authorization: list[str]) -> tuple[bytes, UUID, str] | None:
+def identify_admin(authorization: list[str]) -> AdminSession | None:
     digest = bearer_digest(authorization)
     if not digest:
         return None
@@ -75,7 +87,7 @@ def identify_admin(authorization: list[str]) -> tuple[bytes, UUID, str] | None:
             """,
             (digest,),
         ).fetchone()
-    return (digest, admin[0], admin[1]) if admin else None
+    return AdminSession(digest, *admin) if admin else None
 
 
 def revoke_session(digest: bytes) -> None:

@@ -2,11 +2,22 @@
 
 Serviço FastAPI responsável pela autorização, integração com o Evolution, processamento de eventos, regras de acompanhamento e registro de envios.
 
+## Organização
+
 | Caminho | Responsabilidade |
 | --- | --- |
-| `app/` | API, casos de uso, persistência e adaptador do Evolution. |
+| `app/main.py` | Composição das rotas e ciclo de vida do FastAPI. |
+| `app/admin/` | Sessões administrativas, rotas do painel e criação de administradores. |
+| `app/sellers/` | Cadastro com autoria, senhas, sessões do vendedor e operações sobre contas. |
+| `app/whatsapp/` | Cliente Evolution, conexão, QR Code, cache de conexão e grupos de gerenciamento. |
+| `app/contacts/` | Validação de cartões, cadastro no grupo, autenticação dos eventos e fila de confirmações. |
+| `app/followups/` | Prazos, consentimento e administração de tentativas. `worker.py` dispara ciclos, `queue.py` cuida das reservas e de seu estado no PostgreSQL, e `delivery.py` decide elegibilidade e controla o envio pelo Evolution. |
+| `app/core/` | PostgreSQL, migrações, Redis, credenciais e configurações compartilhadas. |
+| `app/http/` | Autenticação da API de frontend e rotas de saúde. |
+| `app/workers/` | Coordenação dos trabalhos de grupos, assinaturas e confirmações. |
 | `migrations/` | Migrações versionadas do PostgreSQL. |
-| `tests/` | Diretório previsto para testes das regras de negócio e fixtures sanitizadas. |
+
+Use os pacotes acima para novos imports. Os módulos de comando na raiz de `app` encaminham para a implementação de cada área, preservando os comandos do terminal e a inicialização do container.
 
 Em `FU-01`, `GET /health` e `HEAD /health` confirmam que o FastAPI responde pelo domínio público. Na rede privada, o Compose usa `GET /internal/health` para consultar o PostgreSQL com o usuário da aplicação. Essa rota retorna `503` se o banco estiver indisponível. Suba o serviço pelo [Docker Compose](../infra/README.md#executar-localmente) e consulte o [contrato das rotas de saúde](../docs/contratos.md#saúde-da-aplicação).
 
@@ -15,10 +26,10 @@ Em `FU-01`, `GET /health` e `HEAD /health` confirmam que o FastAPI responde pelo
 Os vendedores são cadastrados no painel. Para cadastrar pelo terminal privado do container `backend`, use:
 
 ```sh
-python -m app.sellers create --name "Vendedor de teste"
+python -m app.sellers create --name "Vendedor de teste" --admin-email admin@example.invalid
 ```
 
-O container aplica as migrações pendentes em ordem antes de iniciar o FastAPI. As migrações registradas em `schema_migrations` são preservadas nos backups do banco da aplicação. Confira o [contrato público de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
+O painel usa a sessão do administrador para registrar o autor. No terminal, `--admin-email` associa um administrador ativo ao cadastro. O comando sem essa opção grava o cadastro com autoria sem registro. O container aplica as migrações pendentes antes de iniciar o FastAPI e as versões registradas em `schema_migrations` acompanham os backups. Confira o [contrato público de conexão](../docs/contratos.md#conexão-com-o-whatsapp).
 
 ## Administração de vendedores
 

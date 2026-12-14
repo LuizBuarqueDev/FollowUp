@@ -2,9 +2,8 @@ import logging
 from threading import Event
 from uuid import UUID
 
-from app import evolution
-from app.database import connect
-from app.management_groups import confirmed_owner
+from app.core.database import connect
+from app.whatsapp import evolution
 
 LOCK = (67745, 5)
 BATCH_SIZE = 10
@@ -51,7 +50,7 @@ def send_receipt(db, event_id: UUID) -> None:
 
         instance_key, group_jid, name, state, due_at, new = receipt
         try:
-            connected = confirmed_owner(instance_key, seller[1])
+            connected = evolution.confirmed_owner(instance_key, seller[1])
         except evolution.EvolutionUnavailable:
             connected = False
         if not connected:

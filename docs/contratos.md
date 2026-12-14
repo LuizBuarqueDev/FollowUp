@@ -53,6 +53,8 @@ O servidor Next.js envia `X-FollowUp-Admin-Key` em todas as chamadas. Após o lo
 
 Desativar ou arquivar revoga as sessões e os links antigos ainda válidos na mesma transação. Reativar permite que o vendedor entre novamente. O FastAPI retorna `403` se a chave de serviço for recusada, `401` para login ou sessão inválidos, `409` para uma operação bloqueada pelo estado da conta e `429` para excesso de tentativas de login.
 
+Ao criar um vendedor pela rota administrativa, o FastAPI grava `created_by_admin_id` a partir da sessão autenticada. A lista administrativa inclui `created_by_admin_id` e `created_by_admin_email` em cada item. Os dois campos têm valor `null` para cadastros sem autoria registrada.
+
 ## Área do vendedor
 
 O servidor Next.js usa a mesma chave de serviço. A sessão do vendedor fica em um cookie separado do administrativo e expira após oito horas. O FastAPI usa a sessão para identificar o vendedor em cada operação. As respostas usam `Cache-Control: no-store`.
