@@ -15,7 +15,7 @@ BATCH_SIZE = 10
 PAIRING_CHECK_BATCH_SIZE = 2
 WORKER_LOCK = (67745, 4)
 GROUP_DESCRIPTION = (
-    "Encaminhe aqui o cartão de contato de cada cliente que deseja acompanhar."
+    "Compartilhe ou encaminhe aqui o cartão de contato de cada cliente que deseja acompanhar."
 )
 logger = logging.getLogger(__name__)
 
@@ -262,7 +262,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                 delay = followup_delay_label(followup_delay_minutes(db))
                 text = (
                     "Olá! Este grupo será usado para gerenciar seus acompanhamentos.\n\n"
-                    "Para cadastrar um cliente, encaminhe o cartão de contato dele para este grupo.\n\n"
+                    "Para cadastrar um cliente, compartilhe ou encaminhe o cartão de contato dele para este grupo.\n\n"
                     f"O prazo padrão de acompanhamento é de {delay}."
                 )
                 message_id = evolution.send_group_text(instance_key, group_id, text)
