@@ -65,7 +65,17 @@ O comando diferencia uma falha ao confirmar o titular de uma falha ao consultar 
 
 O Compose local usa dois minutos entre o cadastro e o vencimento de um novo acompanhamento. Em outro ambiente de teste, defina `FOLLOWUP_TEST_FOLLOWUP_MINUTES=2` no container `backend`. O teste de `FU-05` verifica a gravação do vencimento e a confirmação no grupo. O envio de acompanhamento pertence a `FU-07`.
 
-Para testar com eventos fictícios, configure um `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN` exclusivo do ambiente de teste e envie o evento para a rota interna do backend com o cabeçalho `X-FollowUp-Webhook-Token`. Use o [contrato do webhook](../docs/contratos.md#webhook-do-evolution). A autorização de mensagens reais depende da validação `VAL-02`, inclusive da proteção de conteúdo fora do grupo. A revisão fixada do Evolution imprime a estrutura da mensagem no log antes de emitir o webhook. Valide uma versão ou configuração com os logs protegidos antes de conectar contas reais para esse teste. [Código do Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts).
+Configure `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN` com um segredo de pelo menos 32 caracteres, exclusivo do ambiente. Para usar eventos fictícios sem conectar o WhatsApp, envie o evento para a rota interna do backend com o cabeçalho `X-FollowUp-Webhook-Token`. Use o [contrato do webhook](../docs/contratos.md#webhook-do-evolution).
+
+A revisão fixada do Evolution escreve mensagens no console antes de emitir o webhook. O Compose usa `logging.driver: none` no Evolution para impedir que o Docker armazene essa saída. Confirme o driver após recriar o container. A verificação de saúde do Evolution continua disponível no Coolify. [Código do Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts#L1359-L1366), [drivers de logs do Docker](https://docs.docker.com/engine/logging/configure/#supported-logging-drivers).
+
+Depois de implantar a configuração de logs, use o terminal privado do `backend` para habilitar a assinatura somente na instância do vendedor escolhido para a homologação `VAL-02`. O vendedor precisa estar ativo, ter conectado o WhatsApp e ter um grupo vinculado.
+
+```sh
+python -m app.contact_webhook enable --seller-id UUID_DO_VENDEDOR
+```
+
+Encaminhe um cartão fictício com telefone único pelo WhatsApp do vendedor para o grupo vinculado. Confira a confirmação no grupo, o vencimento no PostgreSQL e o descarte de mensagens privadas, de outro grupo, de outro remetente e do próprio FollowUp. Registre os resultados usando somente dados fictícios. Para encerrar a assinatura daquela instância, execute `python -m app.contact_webhook disable --seller-id UUID_DO_VENDEDOR`.
 
 ## Backup e restauração
 

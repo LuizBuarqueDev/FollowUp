@@ -70,6 +70,8 @@ O FastAPI passou a iniciar o executor de grupos no próprio processo. Um teste H
 
 Em `FU-05`, o receptor privado valida a credencial, a instância, o grupo vigente e o titular antes de interpretar o cartão encaminhado. O teste HTTP com PostgreSQL e Evolution simulado confirmou o descarte fora do grupo, a deduplicação concorrente, o isolamento entre vendedores, a confirmação no grupo e a revisão após uma resposta incerta. O ambiente local gravou o vencimento 120 segundos após o cadastro e preservou o prazo no reencaminhamento. A ingestão com contas reais segue pendente da `VAL-02`, incluindo a proteção dos logs no Evolution.
 
+O Compose desativa o armazenamento dos logs do Evolution pelo Docker, pois a versão fixada escreve mensagens no console. A stack local confirmou a saúde do serviço com o driver `none`. Com PostgreSQL, Evolution 2.3.8 e titular simulado, o comando `app.contact_webhook` confirmou a ativação e a desativação idempotentes, a verificação do titular, o isolamento entre instâncias e a preservação de webhooks de outras integrações. A publicação do Compose e a prova `VAL-02` com WhatsApp real seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |
