@@ -6,8 +6,7 @@ from threading import BoundedSemaphore
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
-from app.connection_cache import allow_request
-from app.sellers import token_hash
+from app.core.redis import allow_request
 
 SESSION_SECONDS = 8 * 60 * 60
 PASSWORD_MAX_LENGTH = 128
@@ -50,6 +49,10 @@ def verify_password(stored_hash: str | None, password: str) -> bool:
         return False
     finally:
         hash_slots.release()
+
+
+def token_hash(token: str) -> bytes:
+    return hashlib.sha256(token.encode("ascii")).digest()
 
 
 def bearer_digest(authorization: list[str]) -> bytes | None:

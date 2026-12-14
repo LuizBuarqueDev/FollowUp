@@ -5,8 +5,9 @@ from threading import Event
 import psycopg
 from psycopg import sql
 
-from app import contact_receipts, contact_webhook, management_groups
-from app.database import APP_WORK_CHANNEL, connect
+from app.contacts import receipts, webhook_subscription
+from app.core.database import APP_WORK_CHANNEL, connect
+from app.whatsapp import groups
 
 RESUME_INTERVAL_SECONDS = 5
 logger = logging.getLogger(__name__)
@@ -16,15 +17,15 @@ def process_pending(stop: Event, token: str) -> None:
     if stop.is_set():
         return
     try:
-        management_groups.run(stop=stop)
+        groups.run(stop=stop)
     except Exception as error:
         logger.error("Falha ao processar grupos pendentes (%s)", type(error).__name__)
     try:
-        contact_receipts.run(stop)
+        receipts.run(stop)
     except Exception as error:
         logger.error("Falha ao processar confirmações de contato (%s)", type(error).__name__)
     try:
-        contact_webhook.run(stop, token)
+        webhook_subscription.run(stop, token)
     except Exception as error:
         logger.error("Falha ao configurar assinaturas de mensagens (%s)", type(error).__name__)
 

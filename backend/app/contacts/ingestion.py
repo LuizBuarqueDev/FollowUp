@@ -1,6 +1,6 @@
-from app.database import APP_WORK_CHANNEL, connect
-from app.followup_timing import followup_delay_minutes
-from app.forwarded_contact import Contact, GroupMessage, contacts_from_message, group_message
+from app.contacts.cards import Contact, GroupMessage, contacts_from_message, group_message
+from app.core.database import APP_WORK_CHANNEL, connect
+from app.followups.timing import followup_delay_minutes
 
 
 def authorized_group(db, event: GroupMessage):

@@ -102,6 +102,9 @@ export function SellerTable({ items, onSelect }: {
                       {seller.phone_e164.replace(brazilianPhone, "$1 $2 $3 $4")}
                     </Typography>
                   )}
+                  <Typography component="div" color="text.secondary" variant="caption">
+                    {seller.created_by_admin_email ? `Criado por ${seller.created_by_admin_email}` : "Autor sem registro"}
+                  </Typography>
                 </TableCell>
                 <TableCell>
                   <Chip size="small" label={statusText[seller.status]} variant="outlined" icon={statusIcon[seller.status]}

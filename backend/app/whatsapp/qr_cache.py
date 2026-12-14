@@ -1,43 +1,17 @@
 import hashlib
 import json
-import os
 from datetime import UTC, datetime, timedelta
-from functools import lru_cache
 from uuid import UUID
 
-from redis import Redis
+from app.core.redis import allow_request, cache
 
 QR_SECONDS = 20
 RATE_WINDOW_SECONDS = 60
 RATE_LIMIT = 40
 
 
-@lru_cache(maxsize=1)
-def cache() -> Redis:
-    return Redis.from_url(
-        os.getenv("FOLLOWUP_REDIS_URL", "redis://redis:6379/1"),
-        socket_connect_timeout=2,
-        socket_timeout=2,
-        decode_responses=True,
-    )
-
-
 def limit_requests(seller_id: UUID) -> bool:
     return allow_request(f"followup:connection:limit:{seller_id}", RATE_LIMIT, RATE_WINDOW_SECONDS)
-
-
-def allow_request(key: str, max_requests: int, window_seconds: int) -> bool:
-    count = cache().eval(
-        """
-        local count = redis.call('INCR', KEYS[1])
-        if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-        return count
-        """,
-        1,
-        key,
-        window_seconds,
-    )
-    return count <= max_requests
 
 
 def current_qr(key: str) -> dict[str, str] | None:

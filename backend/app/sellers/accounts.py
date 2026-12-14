@@ -1,9 +1,9 @@
 import secrets
 from uuid import UUID
 
-from app.database import connect
-from app.passwords import SESSION_SECONDS, check_login_limit, check_login_total, hash_password, verify_password
-from app.sellers import SellerUnavailable, revoke_links, token_hash
+from app.core.database import connect
+from app.core.security import SESSION_SECONDS, check_login_limit, check_login_total, hash_password, token_hash, verify_password
+from app.sellers.service import SellerUnavailable, revoke_links
 
 
 def revoke_sessions(connection, seller_id: UUID) -> None:
