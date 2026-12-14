@@ -10,6 +10,7 @@ def authorized_group(db, event: GroupMessage):
         JOIN sellers AS seller ON seller.id = instance.seller_id
         JOIN management_groups AS group_link ON group_link.instance_id = instance.id
         WHERE instance.provider_instance_key = %s AND seller.phone_e164 = %s AND seller.status = 'active'
+            AND NOT instance.contact_webhook_paused
             AND group_link.provider_group_id = %s AND group_link.archived_at IS NULL
         FOR UPDATE OF seller
         """,

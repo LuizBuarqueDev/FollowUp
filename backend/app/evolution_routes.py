@@ -6,7 +6,6 @@ import psycopg
 from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from app.config import evolution_webhook_token
 from app.contacts import ingest_forwarded_contact
 
 router = APIRouter()
@@ -16,11 +15,9 @@ MAX_WEBHOOK_BYTES = 65536
 
 @router.post("/internal/v1/webhooks/evolution")
 async def evolution_webhook(request: Request) -> Response:
-    token = evolution_webhook_token()
-    if token is None:
-        return Response(status_code=404)
+    token = request.app.state.evolution_webhook_token
     values = request.headers.getlist("x-followup-webhook-token")
-    if len(values) != 1 or not compare_digest(values[0].encode(), token.encode()):
+    if len(values) != 1 or not compare_digest(values[0].encode(), token):
         return Response(status_code=403)
 
     body = bytearray()

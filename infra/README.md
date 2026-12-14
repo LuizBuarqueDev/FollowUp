@@ -63,19 +63,27 @@ O comando diferencia uma falha ao confirmar o titular de uma falha ao consultar 
 
 ## Testar o cadastro de contatos
 
-O Compose local usa dois minutos entre o cadastro e o vencimento de um novo acompanhamento. Em outro ambiente de teste, defina `FOLLOWUP_TEST_FOLLOWUP_MINUTES=2` no container `backend`. O teste de `FU-05` verifica a gravação do vencimento e a confirmação no grupo. O envio de acompanhamento pertence a `FU-07`.
+O banco novo do Compose local começa com dois minutos entre o cadastro e o vencimento de um novo acompanhamento. Em outros ambientes, o prazo padrão começa em 14 dias. Se o ambiente já tinha `FOLLOWUP_TEST_FOLLOWUP_MINUTES`, o backend importa esse valor na primeira inicialização do registro e passa a ler o PostgreSQL. O teste de `FU-05` verifica o vencimento gravado e a confirmação no grupo. O envio ao cliente pertence a `FU-07`.
 
-Configure `FOLLOWUP_EVOLUTION_WEBHOOK_TOKEN` com um segredo de pelo menos 32 caracteres, exclusivo do ambiente. Para usar eventos fictícios sem conectar o WhatsApp, envie o evento para a rota interna do backend com o cabeçalho `X-FollowUp-Webhook-Token`. Use o [contrato do webhook](../docs/contratos.md#webhook-do-evolution).
+O backend cria o segredo do webhook na primeira inicialização e o reutiliza do PostgreSQL. Ao mudar de servidor, mova o banco e os dados do Evolution para preservar os vendedores e seus vínculos. O backend configura o endereço interno e a autenticação do webhook sozinho. Para usar eventos fictícios sem parear o WhatsApp, faça a chamada privada autenticada dentro do ambiente de teste. [Contrato do webhook](../docs/contratos.md#webhook-do-evolution).
 
 A revisão fixada do Evolution escreve mensagens no console antes de emitir o webhook. O Compose usa `logging.driver: none` no Evolution para impedir que o Docker armazene essa saída. Confirme o driver após recriar o container. A verificação de saúde do Evolution continua disponível no Coolify. [Código do Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts#L1359-L1366), [drivers de logs do Docker](https://docs.docker.com/engine/logging/configure/#supported-logging-drivers).
 
-Depois de implantar a configuração de logs, use o terminal privado do `backend` para habilitar a assinatura somente na instância do vendedor escolhido para a homologação `VAL-02`. O vendedor precisa estar ativo, ter conectado o WhatsApp e ter um grupo vinculado.
+Com o serviço saudável, a API configura automaticamente a assinatura privada dos vendedores ativos com WhatsApp conectado, titular confirmado e grupo vinculado. Isso vale também para vendedores cadastrados depois do deploy. O executor reaplica a credencial após um novo pareamento e tenta novamente após falhas temporárias.
+
+Encaminhe um cartão fictício com telefone único pelo WhatsApp do vendedor para o grupo vinculado. Confira a confirmação no grupo, o vencimento no PostgreSQL e o descarte de mensagens privadas, de outro grupo, de outro remetente e do próprio FollowUp. Registre os resultados de `VAL-02` usando somente dados fictícios. Durante a homologação, o terminal privado do `backend` permite pausar uma instância e retomar a assinatura depois.
 
 ```sh
+python -m app.contact_webhook disable --seller-id UUID_DO_VENDEDOR
 python -m app.contact_webhook enable --seller-id UUID_DO_VENDEDOR
 ```
 
-Encaminhe um cartão fictício com telefone único pelo WhatsApp do vendedor para o grupo vinculado. Confira a confirmação no grupo, o vencimento no PostgreSQL e o descarte de mensagens privadas, de outro grupo, de outro remetente e do próprio FollowUp. Registre os resultados usando somente dados fictícios. Para encerrar a assinatura daquela instância, execute `python -m app.contact_webhook disable --seller-id UUID_DO_VENDEDOR`.
+Para alterar o prazo de teste ou voltar ao prazo normal, execute uma das opções no terminal privado do `backend`. A alteração é gravada no banco e vale para novos cadastros.
+
+```sh
+python -m app.followup_timing --test-minutes 2
+python -m app.followup_timing --use-default
+```
 
 ## Backup e restauração
 

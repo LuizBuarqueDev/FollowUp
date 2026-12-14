@@ -18,7 +18,7 @@ Responda e documente em português do Brasil. Use nomes de código e de contrato
 
 - Resolva o vendedor no backend a partir da identidade autenticada ou da instância registrada. Em operações do grupo, confirme também o grupo vinculado e o remetente autorizado antes de consultar ou alterar dados.
 - Descarte mensagens privadas, eventos de outros grupos e respostas do próprio FollowUp antes de acionar regras de negócio. Use fixtures sanitizadas com contas e contatos fictícios.
-- Mantenha os agendamentos e o histórico no PostgreSQL. Uma tarefa agendada do Coolify dispara o processamento periódico, e o backend decide elegibilidade, reserva, retentativa e resultado.
+- Mantenha os agendamentos e o histórico no PostgreSQL. O backend inicia o processamento periódico e decide elegibilidade, reserva, retentativa e resultado. A automação do WhatsApp deve acompanhar o deploy da aplicação entre ambientes.
 - Trate reentrega, chamadas concorrentes e reinícios como caminhos esperados. Confirme a origem e o formato dos eventos no Evolution fixado antes de mapear o payload para o domínio.
 - Proteja QR Codes, tokens, credenciais e dados pessoais. Use referências e dados fictícios em commits, logs e evidências de validação.
 
