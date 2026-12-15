@@ -86,6 +86,8 @@ def synchronize(
 def connection_status(digest: bytes, *, start: bool, session: bool) -> dict:
     with connect() as connection:
         seller_id, current_phone = lock_seller(connection, digest, session=session)
+        if repository.is_unlinked(connection, seller_id):
+            return {"status": "idle", "qr_code": None}
         if not qr_cache.limit_requests(seller_id):
             raise AccessError(429, "Connection rate limit exceeded")
         if not start:
@@ -98,6 +100,22 @@ def connection_status(digest: bytes, *, start: bool, session: bool) -> dict:
     # Keep the reservation across provider timeouts, then serialize QR generation for this seller.
     with connect() as connection:
         seller_id, current_phone = lock_seller(connection, digest, session=session)
+        if repository.is_unlinked(connection, seller_id):
+            return {"status": "idle", "qr_code": None}
         result = synchronize(connection, seller_id, current_phone, start=True)
         check_credential(connection, digest, seller_id, session=session)
         return result
+
+
+def unlink_whatsapp(digest: bytes) -> None:
+    with connect() as connection:
+        seller_id, _ = lock_seller(connection, digest, session=True)
+        repository.request_unlink(connection, seller_id)
+        sellers.revoke_links(connection, seller_id)
+
+
+def allow_relink(digest: bytes) -> None:
+    with connect() as connection:
+        seller_id, _ = lock_seller(connection, digest, session=True)
+        if not repository.allow_relink(connection, seller_id):
+            raise AccessError(409, "Previous WhatsApp connection is still being removed")

@@ -23,7 +23,7 @@ const copy = {
   create: { title: "Novo vendedor", button: "Cadastrar vendedor", success: "Vendedor cadastrado." },
   disable: { title: "Desativar conta", button: "Desativar", success: "Conta desativada." },
   activate: { title: "Reativar conta", button: "Reativar", success: "Conta reativada." },
-  archive: { title: "Excluir conta", button: "Excluir", success: "Conta excluída da lista operacional." },
+  archive: { title: "Excluir conta", button: "Excluir", success: "Exclusão da conta solicitada." },
   generatePassword: { title: "Gerar senha do vendedor", button: "Gerar senha", success: "Senha gerada." },
 } as const;
 
@@ -33,7 +33,7 @@ function description(selection: SellerSelection) {
   switch (selection.kind) {
     case "disable": return `A conta de ${name} ficará bloqueada e as sessões abertas serão encerradas.`;
     case "activate": return `${name} voltará a ter acesso ao QR Code do WhatsApp.`;
-    case "archive": return `A conta de ${name} será arquivada. O acesso será cortado, e o histórico será preservado.`;
+    case "archive": return `A conta de ${name}, a conexão do WhatsApp e os dados de grupo e fila serão apagados definitivamente.`;
     case "generatePassword":
       return selection.seller.has_password
         ? `Uma nova senha para ${name} substituirá a anterior e encerrará as sessões abertas.`

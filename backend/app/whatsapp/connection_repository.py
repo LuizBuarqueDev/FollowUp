@@ -31,6 +31,30 @@ def find_instance(connection: psycopg.Connection, seller_id: UUID) -> tuple[UUID
     ).fetchone()
 
 
+def is_unlinked(connection: psycopg.Connection, seller_id: UUID) -> bool:
+    return connection.execute("SELECT whatsapp_unlinked FROM sellers WHERE id = %s", (seller_id,)).fetchone()[0]
+
+
+def request_unlink(connection: psycopg.Connection, seller_id: UUID) -> None:
+    connection.execute(
+        "UPDATE sellers SET whatsapp_unlinked = true, whatsapp_cleanup_requested_at = clock_timestamp(), phone_e164 = NULL "
+        "WHERE id = %s",
+        (seller_id,),
+    )
+    connection.execute(
+        "UPDATE whatsapp_instances SET connection_status = 'disconnected', contact_webhook_paused = true, qr_pairing_pending = false "
+        "WHERE seller_id = %s",
+        (seller_id,),
+    )
+
+
+def allow_relink(connection: psycopg.Connection, seller_id: UUID) -> bool:
+    return connection.execute(
+        "UPDATE sellers SET whatsapp_unlinked = false WHERE id = %s AND whatsapp_cleanup_requested_at IS NULL RETURNING id",
+        (seller_id,),
+    ).fetchone() is not None
+
+
 def record_observation(
     connection: psycopg.Connection, instance_id: UUID, status: str, pairing_pending: bool, qr_confirmed: bool,
 ) -> datetime | None:

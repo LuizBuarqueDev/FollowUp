@@ -100,17 +100,16 @@ def create_session(connection: Connection, digest: bytes, seller_id: UUID, lifet
     )
 
 
-def active_session_name(connection: Connection, digest: bytes) -> str | None:
-    row = connection.execute(
+def active_session_profile(connection: Connection, digest: bytes) -> tuple[str, bool] | None:
+    return connection.execute(
         """
-        SELECT seller.name
+        SELECT seller.name, seller.whatsapp_unlinked
         FROM seller_sessions AS session JOIN sellers AS seller ON seller.id = session.seller_id
         WHERE session.token_hash = %s AND session.expires_at > clock_timestamp()
             AND seller.status = 'active'
         """,
         (digest,),
     ).fetchone()
-    return row[0] if row else None
 
 
 def revoke_session(connection: Connection, digest: bytes) -> bool:

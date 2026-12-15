@@ -1,7 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AccountApiError } from "../../lib/server/account-api";
+import { AccountApiError, accountRequest } from "../../lib/server/account-api";
 import { sellerSession } from "../../lib/server/account-session";
 
 type SellerActionState = { message?: string };
@@ -34,4 +35,28 @@ export async function logoutSellerAction(_state: SellerActionState, _form: FormD
     return { message: unavailable };
   }
   redirect("/seller/login");
+}
+
+async function changeWhatsAppConnection(method: "DELETE" | "PATCH"): Promise<SellerActionState> {
+  const token = await sellerSession.read();
+  if (!token) redirect("/seller/login");
+  try {
+    await accountRequest<void>("seller", "connection", { method, token });
+  } catch (error) {
+    if (error instanceof AccountApiError) {
+      if (error.status === 401) redirect("/seller/login");
+      if (error.status === 409) return { message: "A limpeza da conexão anterior ainda está em andamento. Tente novamente em instantes." };
+    }
+    return { message: unavailable };
+  }
+  revalidatePath("/seller");
+  return {};
+}
+
+export async function unlinkSellerWhatsApp(): Promise<SellerActionState> {
+  return changeWhatsAppConnection("DELETE");
+}
+
+export async function relinkSellerWhatsApp(): Promise<SellerActionState> {
+  return changeWhatsAppConnection("PATCH");
 }

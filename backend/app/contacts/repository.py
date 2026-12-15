@@ -4,6 +4,7 @@ from uuid import UUID
 from psycopg import Connection
 
 from app.contacts.cards import Contact, GroupMessage
+from app.retention.repository import remove_finished_customer
 
 
 class ReceiptTarget(NamedTuple):
@@ -58,51 +59,38 @@ def register_message(db: Connection, scope: tuple[UUID, UUID, UUID], message_id:
     return row[0] if row else None
 
 
-def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_minutes: int) -> tuple[UUID, bool]:
-    customer = db.execute(
+def insert_customer(db: Connection, seller_id: UUID, contact: Contact) -> tuple[UUID] | None:
+    return db.execute(
         """
         INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
         ON CONFLICT (seller_id, phone_e164) DO NOTHING RETURNING id
         """,
         (seller_id, contact.name, contact.phone),
     ).fetchone()
+
+
+def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_minutes: int) -> tuple[UUID, bool]:
+    customer = insert_customer(db, seller_id, contact)
     if customer is None:
-        # Use when the share reached the database, before it waited for a concurrent send or removal.
         current = db.execute(
             """
-            SELECT customer.id, followup.id,
-                CASE followup.state
-                    WHEN 'sent' THEN NOT EXISTS (
-                        SELECT 1 FROM message_logs attempt
-                        WHERE attempt.followup_id = followup.id AND attempt.state = 'accepted'
-                            AND GREATEST(attempt.completed_at, attempt.reconciled_at) > transaction_timestamp()
-                    )
-                    WHEN 'cancelled' THEN followup.cancel_requested_at <= transaction_timestamp()
-                        AND EXISTS (
-                            SELECT 1 FROM contact_receipts removal
-                            WHERE removal.followup_id = followup.id AND removal.seller_id = followup.seller_id
-                                AND removal.command_result = 'removed'
-                        )
-                        AND NOT EXISTS (
-                            SELECT 1 FROM message_logs attempt
-                            WHERE attempt.followup_id = followup.id AND attempt.state IN ('sending', 'uncertain', 'accepted')
-                        )
-                    ELSE false
-                END AS can_schedule_again
+            SELECT customer.id, followup.id
             FROM customers AS customer
-            JOIN followups AS followup ON followup.customer_id = customer.id AND followup.seller_id = customer.seller_id
+            LEFT JOIN followups AS followup ON followup.customer_id = customer.id AND followup.seller_id = customer.seller_id
             WHERE customer.seller_id = %s AND customer.phone_e164 = %s
-            ORDER BY followup.reference DESC LIMIT 1
+            ORDER BY followup.reference DESC NULLS LAST LIMIT 1
             """,
             (seller_id, contact.phone),
         ).fetchone()
         if current is None:
             raise RuntimeError("Missing contact follow-up data")
-        customer_id, followup_id, can_schedule_again = current
-        if not can_schedule_again:
+        customer_id, followup_id = current
+        if not remove_finished_customer(db, seller_id, customer_id):
             return followup_id, False
-    else:
-        (customer_id,) = customer
+        customer = insert_customer(db, seller_id, contact)
+    if customer is None:
+        raise RuntimeError("Missing newly registered contact")
+    (customer_id,) = customer
 
     (followup_id,) = db.execute(
         """
@@ -111,7 +99,7 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
         """,
         (seller_id, customer_id, delay_minutes),
     ).fetchone()
-    return followup_id, customer is not None
+    return followup_id, True
 
 
 def queue_receipt(

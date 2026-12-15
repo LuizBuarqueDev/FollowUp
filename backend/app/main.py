@@ -11,6 +11,7 @@ from app.core.config import frontend_origin
 from app.core.service_settings import initialize_contact_settings
 from app.followups.worker import serve_followups
 from app.http.health import router as health_router
+from app.retention.worker import serve_retention
 from app.sellers.routes import router as seller_router
 from app.whatsapp.connection_routes import router as connection_router
 from app.workers.group_jobs import serve_group_jobs
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
     workers = (
         Thread(target=serve_group_jobs, args=(stop, token), name="management-groups", daemon=True),
         Thread(target=serve_followups, args=(stop,), name="followups", daemon=True),
+        Thread(target=serve_retention, args=(stop,), name="retention", daemon=True),
     )
     for worker in workers:
         worker.start()

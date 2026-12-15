@@ -42,3 +42,7 @@ def remember_qr(key: str, image: str) -> dict[str, str] | None:
 
 def clear_qr(key: str) -> None:
     cache().delete(f"followup:connection:qr:{key}")
+
+
+def forget_qr(key: str) -> None:
+    cache().delete(f"followup:connection:qr:{key}", f"followup:connection:qr-digest:{key}")

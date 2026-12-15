@@ -12,10 +12,13 @@ import Typography from "@mui/material/Typography";
 import { AccountBrand } from "../../../components/account-brand";
 import { ConnectionCard } from "../../whatsapp-connection/components/connection-card";
 import { useConnectionSession } from "../../whatsapp-connection/hooks/use-connection-session";
-import { logoutSellerAction } from "../actions";
+import { logoutSellerAction, relinkSellerWhatsApp, unlinkSellerWhatsApp } from "../actions";
 
-export function SellerPortal({ name }: { name?: string }) {
+export function SellerPortal({ name, whatsappUnlinked = false }: { name?: string; whatsappUnlinked?: boolean }) {
   const [session, logout, exiting] = useActionState(logoutSellerAction, {});
+  const [whatsapp, updateWhatsApp, updatingWhatsApp] = useActionState(
+    whatsappUnlinked ? relinkSellerWhatsApp : unlinkSellerWhatsApp, {},
+  );
 
   return (
     <>
@@ -36,7 +39,7 @@ export function SellerPortal({ name }: { name?: string }) {
               <QrCodeScannerRounded color="primary" fontSize="large" />
               <Typography variant="h1" component="h1">Conexão do WhatsApp</Typography>
             </Stack>
-            {name && (
+            {name && !whatsappUnlinked && (
               <Typography color="text.secondary" sx={{ mt: 1 }}>
                 No celular, abra <strong>Aparelhos conectados</strong> no WhatsApp e toque em
                 {" "}<strong>Conectar um aparelho</strong> para escanear o código.
@@ -44,7 +47,21 @@ export function SellerPortal({ name }: { name?: string }) {
             )}
           </Box>
           {session.message && <Alert severity="error">{session.message}</Alert>}
-          {name ? <SellerConnection /> :
+          {name && !whatsappUnlinked && <SellerConnection />}
+          {name ? (
+            <Stack spacing={1.5}>
+              {whatsapp.message && <Alert severity="error">{whatsapp.message}</Alert>}
+              <form action={updateWhatsApp} onSubmit={(event) => {
+                if (!whatsappUnlinked && !window.confirm("Desvincular o WhatsApp apaga a fila e o vínculo com o grupo. Sua conta de vendedor continua ativa.")) {
+                  event.preventDefault();
+                }
+              }}>
+                <Button type="submit" loading={updatingWhatsApp} color={whatsappUnlinked ? "primary" : "error"}>
+                  {whatsappUnlinked ? "Conectar WhatsApp" : "Desvincular WhatsApp"}
+                </Button>
+              </form>
+            </Stack>
+          ) :
             <Alert severity="error">Não foi possível carregar sua conta. Atualize a página para tentar novamente.</Alert>}
         </Stack>
       </Container>

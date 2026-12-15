@@ -1,6 +1,8 @@
 import re
+from time import time
 from typing import NamedTuple
 
+from app.retention.repository import EVENT_RETENTION_DAYS
 from app.whatsapp.evolution import GROUP_JID, PHONE_JID
 
 INSTANCE_KEY = re.compile(r"followup-[0-9a-f]{32}")
@@ -30,6 +32,9 @@ def group_message(payload: dict) -> GroupMessage | None:
         or not INSTANCE_KEY.fullmatch(instance)
         or not isinstance(data, dict)
     ):
+        return None
+    timestamp = data.get("messageTimestamp")
+    if type(timestamp) is int and timestamp < time() - EVENT_RETENTION_DAYS * 86400:
         return None
     key = data.get("key")
     if not isinstance(key, dict) or key.get("fromMe") is not True:

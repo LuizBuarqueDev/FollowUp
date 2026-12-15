@@ -30,7 +30,8 @@ class NoRedirects(HTTPRedirectHandler):
 
 
 def request(
-    path: str, payload: dict | None = None, *, missing_allowed: bool = False, timeout_seconds: int = 5,
+    path: str, payload: dict | None = None, *, method: str | None = None,
+    missing_allowed: bool = False, timeout_seconds: int = 5,
 ):
     base_url = os.getenv("FOLLOWUP_EVOLUTION_URL", "http://evolution:8080").rstrip("/")
     api_key = os.getenv("EVOLUTION_API_KEY")
@@ -43,7 +44,7 @@ def request(
         headers["Content-Type"] = "application/json"
         data = json.dumps(payload).encode()
     try:
-        req = Request(f"{base_url}{path}", headers=headers, data=data)
+        req = Request(f"{base_url}{path}", headers=headers, data=data, method=method)
         with build_opener(ProxyHandler({}), NoRedirects()).open(req, timeout=timeout_seconds) as response:
             body = response.read(262145)
             if len(body) > 262144:
@@ -92,6 +93,23 @@ def create_instance(key: str) -> None:
     instance = result.get("instance") if isinstance(result, dict) else None
     if not isinstance(instance, dict) or instance.get("instanceName") != key:
         raise EvolutionUnavailable("Unexpected Evolution instance creation response")
+
+
+def instance_exists(key: str) -> bool:
+    result = request(f"/instance/fetchInstances?{urlencode({'instanceName': key})}")
+    if result == []:
+        return False
+    if not isinstance(result, list) or len(result) != 1 or not isinstance(result[0], dict) or result[0].get("name") != key:
+        raise EvolutionUnavailable("Unexpected Evolution instance list")
+    return True
+
+
+def delete_instance(key: str) -> None:
+    if not instance_exists(key):
+        return
+    request(f"/instance/delete/{quote(key, safe='')}", method="DELETE", missing_allowed=True)
+    if instance_exists(key):
+        raise EvolutionUnavailable("Evolution is still removing the instance")
 
 
 def owner_phone(key: str) -> str | None:

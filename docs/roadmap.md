@@ -102,6 +102,8 @@ Em `FU-08`, o grupo ganhou atalhos para alterar o prazo, remover da fila e pedir
 
 O atalho `ls` de `FU-08` consulta a fila atual pelo grupo. A validação local confirmou os dois nomes do comando, a fila vazia, a ausência de alteração nos agendamentos, uma resposta por mensagem reentregue e o isolamento do grupo.
 
+Em `FU-08`, um novo compartilhamento após a remoção por `rm` cria outro agendamento, com o prazo vigente e o cancelamento anterior preservado. O teste HTTP local com PostgreSQL e Evolution simulado confirmou a migração de um cancelamento anterior, um único novo prazo sob compartilhamentos concorrentes e a preservação do cancelamento por revogação do consentimento. A publicação segue pendente.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

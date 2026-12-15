@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, SecretStr
 from app.core.security import PASSWORD_MAX_LENGTH, SESSION_SECONDS, bearer_digest
 from app.http.frontend import FrontendRoute
 from app.sellers import accounts
+from app.whatsapp.connection import AccessError, allow_relink, unlink_whatsapp
 from app.whatsapp.connection_routes import connection_response
 
 router = APIRouter(prefix="/v1/seller", route_class=FrontendRoute)
@@ -52,3 +53,21 @@ def logout(digest: SellerDigest) -> Response:
 @router.api_route("/connection", methods=["GET", "POST"])
 def connect(request: Request, response: Response) -> dict:
     return connection_response(request, response, session=True)
+
+
+@router.delete("/connection", status_code=204)
+def unlink(digest: SellerDigest) -> Response:
+    try:
+        unlink_whatsapp(digest)
+    except AccessError as error:
+        raise HTTPException(error.status, str(error)) from None
+    return Response(status_code=204)
+
+
+@router.patch("/connection", status_code=204)
+def relink(digest: SellerDigest) -> Response:
+    try:
+        allow_relink(digest)
+    except AccessError as error:
+        raise HTTPException(error.status, str(error)) from None
+    return Response(status_code=204)

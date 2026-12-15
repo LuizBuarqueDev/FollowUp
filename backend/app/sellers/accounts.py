@@ -40,10 +40,10 @@ def login(name: str, password: str) -> str | None:
         return token
 
 
-def profile(digest: bytes) -> dict[str, str] | None:
+def profile(digest: bytes) -> dict[str, str | bool] | None:
     with connect() as connection:
-        seller = repository.active_session_name(connection, digest)
-    return {"name": seller} if seller else None
+        seller = repository.active_session_profile(connection, digest)
+    return {"name": seller[0], "whatsapp_unlinked": seller[1]} if seller else None
 
 
 def logout(digest: bytes) -> bool:
