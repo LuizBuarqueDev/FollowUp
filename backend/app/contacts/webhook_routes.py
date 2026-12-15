@@ -6,7 +6,7 @@ import psycopg
 from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from app.contacts import ingest_group_contacts
+from app.contacts.ingestion import ingest_group_contacts
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

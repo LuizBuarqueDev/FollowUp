@@ -22,6 +22,10 @@ flowchart LR
 
 O navegador carrega a página na Vercel, e o servidor Next.js chama a API pelo hostname DuckDNS. O DuckDNS aponta para o IPv4 público da VPS Oracle, que encaminha o tráfego web pelo WireGuard ao proxy do Coolify. O proxy seleciona o Nginx do FollowUp pelo hostname. Os [contratos](contratos.md) especificam a autenticação de cada fluxo.
 
+O backend organiza código por responsabilidade em `backend/app`. `main.py` compõe as rotas e inicia os executores. Os pacotes mantêm administração, vendedores, conexão com o WhatsApp, contatos e acompanhamentos em módulos próprios. A infraestrutura compartilhada fica em `core` e as proteções e verificações HTTP comuns ficam em `http`. [Mapa de módulos do backend](../backend/README.md#organização).
+
+Cada módulo separa os pontos de entrada dos serviços, dos repositórios PostgreSQL e dos adaptadores externos. O serviço mantém a transação aberta durante as operações que precisam confirmar ou falhar juntas. O repositório encapsula as consultas e bloqueios usados nessa transação. Workers chamam os mesmos serviços de suas áreas.
+
 | Componente | Limite de responsabilidade |
 | --- | --- |
 | Next.js | Página de conexão do vendedor e painel de administração. O servidor Next.js intermedeia as chamadas autenticadas. |

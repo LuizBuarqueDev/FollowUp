@@ -4,10 +4,10 @@ import psycopg
 from fastapi import APIRouter, HTTPException, Request, Response
 from redis.exceptions import RedisError
 
-from app.connection import AccessError, connection_status
-from app.connection_cache import RATE_WINDOW_SECONDS
-from app.evolution import EvolutionUnavailable
-from app.passwords import bearer_digest
+from app.core.security import bearer_digest
+from app.whatsapp.connection import AccessError, connection_status
+from app.whatsapp.evolution import EvolutionUnavailable
+from app.whatsapp.qr_cache import RATE_WINDOW_SECONDS
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

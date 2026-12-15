@@ -3,10 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 
-from app import seller_accounts
-from app.connection_routes import connection_response
-from app.frontend_routes import FrontendRoute
-from app.passwords import PASSWORD_MAX_LENGTH, SESSION_SECONDS, bearer_digest
+from app.core.security import PASSWORD_MAX_LENGTH, SESSION_SECONDS, bearer_digest
+from app.http.frontend import FrontendRoute
+from app.sellers import accounts
+from app.whatsapp.connection_routes import connection_response
 
 router = APIRouter(prefix="/v1/seller", route_class=FrontendRoute)
 
@@ -28,7 +28,7 @@ SellerDigest = Annotated[bytes, Depends(require_digest)]
 
 @router.post("/session")
 def login(body: LoginBody) -> dict:
-    token = seller_accounts.login(body.name, body.password.get_secret_value())
+    token = accounts.login(body.name, body.password.get_secret_value())
     if not token:
         raise HTTPException(401, "Invalid credentials")
     return {"session_token": token, "max_age": SESSION_SECONDS}
@@ -36,7 +36,7 @@ def login(body: LoginBody) -> dict:
 
 @router.get("/session")
 def profile(digest: SellerDigest) -> dict:
-    result = seller_accounts.profile(digest)
+    result = accounts.profile(digest)
     if not result:
         raise HTTPException(401, "Invalid seller session")
     return result
@@ -44,7 +44,7 @@ def profile(digest: SellerDigest) -> dict:
 
 @router.delete("/session", status_code=204)
 def logout(digest: SellerDigest) -> Response:
-    if not seller_accounts.logout(digest):
+    if not accounts.logout(digest):
         raise HTTPException(401, "Invalid seller session")
     return Response(status_code=204)
 

@@ -6,7 +6,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | --- | --- |
 | `admins` | `id`, `email` único normalizado, `password_hash` com Argon2id, `enabled` e `created_at`. |
 | `admin_sessions` | `token_hash` único, `admin_id` e `expires_at`. O logout remove o registro da sessão. |
-| `sellers` | `id`, `name` sem acentos para login, `password_hash` com Argon2id após emissão, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`) e `created_at`. O nome, sem distinção de maiúsculas e minúsculas, e o número vinculado são únicos entre vendedores ativos e desativados. |
+| `sellers` | `id`, `name` sem acentos para login, `password_hash` com Argon2id após emissão, `phone_e164` após conexão, `status` (`active`, `disabled`, `archived`), `created_at` e `created_by_admin_id`. A chave estrangeira do autor aponta para `admins.id` e é nula quando o cadastro não tem autoria registrada. O nome e o número vinculado são únicos entre vendedores ativos e desativados, com comparação de nome sem distinção entre maiúsculas e minúsculas. |
 | `seller_sessions` | `token_hash` único, `seller_id` e `expires_at`. Senha nova, desativação e arquivamento revogam todas as sessões do vendedor. |
 | `whatsapp_instances` | `id`, `seller_id` único, `provider_instance_key` único, `connection_status`, `connected_at`, `last_status_at`, `qr_pairing_pending` e `qr_paired_at`. O cadastro também guarda a assinatura de mensagens por instância, com o hash da última credencial aplicada (`contact_webhook_token_hash`), o horário da confirmação (`contact_webhook_configured_at`), a próxima tentativa e a pausa operacional. A sessão do provedor fica em armazenamento privado do Evolution. |
 | `connection_tokens` | Credenciais dos links anteriores, com `seller_id`, `token_hash` único, `expires_at` e `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
@@ -18,13 +18,14 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `message_logs` | UUID da tentativa, `seller_id`, `instance_id`, `followup_id`, versão do modelo, estado, referência externa, motivo sanitizado e datas. A tentativa em revisão guarda o autor e a referência da evidência ao ser conciliada. As confirmações operacionais do grupo ficam em `contact_receipts`. |
 | `global_settings` | Registro único com `default_followup_days` inicial de `14` e `followup_template_id` apontando para a versão vigente. |
 | `contact_service_settings` | Registro único com o segredo do webhook privado, gerado pelo backend, e o prazo opcional de teste em minutos. O segredo fica nas cópias protegidas do banco. As respostas administrativas e os logs ficam sem seu valor. |
-| `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. Para cartões no grupo, o evento principal deduplica a mensagem e serve para a primeira confirmação. O tipo `shared_contact_item` registra as demais confirmações, cada uma com chave derivada do UUID do evento principal e da posição do telefone na lista normalizada. |
-| `contact_receipts` | Confirmação de cadastro no grupo, com `event_id` único, `seller_id`, `followup_id`, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. As chaves estrangeiras exigem que o evento e o acompanhamento pertençam ao mesmo vendedor. |
+| `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. Para cartões no grupo, o evento da mensagem inteira deduplica os cadastros e a resposta com a fila. O tipo `shared_contact_item` identifica confirmações do fluxo anterior. |
+| `contact_receipts` | Resposta no grupo, com `event_id` único, `seller_id`, `followup_id` do primeiro cartão válido, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. As chaves estrangeiras exigem que o evento e o acompanhamento pertençam ao mesmo vendedor. |
 
 ## Integridade
 
 - Usar chaves estrangeiras e, nas relações que incluem `seller_id`, garantir correspondência com o titular do registro pai. Uma inserção cruzada de cliente, instância, grupo ou acompanhamento deve falhar mesmo com identificadores válidos.
 - Preservar o histórico ao desativar ou arquivar vendedores e ao remover acompanhamentos. Manter registrado qual modelo e instância foram usados em cada envio confirmado, ainda que a configuração mude depois.
+- Desativar a conta administrativa quando houver vendedores associados a ela como autor. A chave estrangeira impede a exclusão do autor para preservar o vínculo de criação.
 - Indexar os campos de estado e datas usados para buscar trabalho vencido. Reservar itens e registrar mudanças de estado de forma atômica, inclusive quando dois ciclos estiverem ativos.
 
 ## Estados do acompanhamento
