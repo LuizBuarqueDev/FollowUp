@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.contacts.cards import Contact, GroupMessage, contacts_from_message, group_message
 from app.core.database import APP_WORK_CHANNEL, connect
 from app.followups.timing import followup_delay_minutes
@@ -58,20 +60,17 @@ def ingest_group_contacts(payload: dict) -> None:
             return
         event_id = received[0]
         delay_minutes = followup_delay_minutes(db)
-        register_contact(db, seller_id, event_id, contacts[0], delay_minutes)
-        for position, contact in enumerate(contacts[1:], start=1):
-            (item_event_id,) = db.execute(
-                """
-                INSERT INTO processed_events (instance_id, seller_id, group_id, event_type, dedupe_key)
-                VALUES (%s, %s, %s, 'shared_contact_item', %s) RETURNING id
-                """,
-                (instance_id, seller_id, group_id, f"{event_id}:{position}"),
-            ).fetchone()
-            register_contact(db, seller_id, item_event_id, contact, delay_minutes)
+        first_followup_id, first_is_new = register_contact(db, seller_id, contacts[0], delay_minutes)
+        for contact in contacts[1:]:
+            register_contact(db, seller_id, contact, delay_minutes)
+        db.execute(
+            "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
+            (event_id, seller_id, first_followup_id, first_is_new),
+        )
         db.execute("SELECT pg_notify(%s, '')", (APP_WORK_CHANNEL,))
 
 
-def register_contact(db, seller_id, event_id, contact: Contact, delay_minutes: int) -> None:
+def register_contact(db, seller_id: UUID, contact: Contact, delay_minutes: int) -> tuple[UUID, bool]:
     customer = db.execute(
         """
         INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
@@ -99,7 +98,4 @@ def register_contact(db, seller_id, event_id, contact: Contact, delay_minutes: i
     if followup is None:
         raise RuntimeError("Missing contact follow-up data")
 
-    db.execute(
-        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
-        (event_id, seller_id, followup[0], customer is not None),
-    )
+    return followup[0], customer is not None

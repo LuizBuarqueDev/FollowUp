@@ -49,9 +49,13 @@ def claim_due() -> list[Claim]:
         rows = db.execute(
             """
             WITH due AS (
-                SELECT id FROM followups WHERE state = 'pending' AND due_at <= clock_timestamp()
-                    AND next_attempt_at <= clock_timestamp()
-                ORDER BY due_at, id LIMIT %s FOR UPDATE SKIP LOCKED
+                SELECT f.id FROM followups f WHERE f.state = 'pending' AND f.due_at <= clock_timestamp()
+                    AND f.next_attempt_at <= clock_timestamp()
+                    AND NOT EXISTS (
+                        SELECT 1 FROM message_logs attempt WHERE attempt.followup_id = f.id
+                            AND attempt.state IN ('sending', 'accepted', 'uncertain')
+                    )
+                ORDER BY f.due_at, f.id LIMIT %s FOR UPDATE OF f SKIP LOCKED
             )
             UPDATE followups SET state = 'processing', reservation_id = gen_random_uuid(),
                 reservation_expires_at = clock_timestamp() + interval '2 minutes'
