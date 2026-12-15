@@ -1,6 +1,6 @@
 import argparse
 
-from app.admin.auth import active_admin_id
+from app.admin.repository import active_admin_id
 from app.core.database import connect
 from app.sellers.service import create_seller
 

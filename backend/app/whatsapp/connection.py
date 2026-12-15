@@ -1,10 +1,11 @@
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import psycopg
-from psycopg.errors import UniqueViolation
 
-from app.core.database import APP_WORK_CHANNEL, connect
-from app.whatsapp import evolution, qr_cache
+from app.core.database import connect, notify_work
+from app.sellers import repository as sellers
+from app.whatsapp import connection_repository as repository
+from app.whatsapp import evolution, group_repository, qr_cache
 
 
 class AccessError(RuntimeError):
@@ -13,31 +14,16 @@ class AccessError(RuntimeError):
         self.status = status
 
 
-def credential_owner(connection: psycopg.Connection, digest: bytes, *, session: bool) -> UUID | None:
-    if session:
-        query = "SELECT seller_id FROM seller_sessions WHERE token_hash = %s AND expires_at > clock_timestamp()"
-    else:
-        query = (
-            "SELECT seller_id FROM connection_tokens WHERE token_hash = %s "
-            "AND revoked_at IS NULL AND expires_at > clock_timestamp()"
-        )
-    row = connection.execute(query, (digest,)).fetchone()
-    return row[0] if row else None
-
-
 def check_credential(connection: psycopg.Connection, digest: bytes, seller_id: UUID, *, session: bool) -> None:
-    if credential_owner(connection, digest, session=session) != seller_id:
+    if repository.credential_owner(connection, digest, session=session) != seller_id:
         raise AccessError(401, "Invalid connection credential")
 
 
 def lock_seller(connection: psycopg.Connection, digest: bytes, *, session: bool) -> tuple[UUID, str | None]:
-    seller_id = credential_owner(connection, digest, session=session)
+    seller_id = repository.credential_owner(connection, digest, session=session)
     if not seller_id:
         raise AccessError(401, "Invalid connection credential")
-    seller = connection.execute(
-        "SELECT status, phone_e164 FROM sellers WHERE id = %s FOR UPDATE",
-        (seller_id,),
-    ).fetchone()
+    seller = sellers.lock_status_and_phone(connection, seller_id)
     check_credential(connection, digest, seller_id, session=session)
     if not seller or seller[0] != "active":
         raise AccessError(403, "Seller access disabled")
@@ -47,20 +33,7 @@ def lock_seller(connection: psycopg.Connection, digest: bytes, *, session: bool)
 def bind_phone(connection: psycopg.Connection, seller_id: UUID, current: str | None, phone: str) -> bool:
     if current:
         return current == phone
-    try:
-        with connection.transaction():
-            connection.execute("UPDATE sellers SET phone_e164 = %s WHERE id = %s", (phone, seller_id))
-    except UniqueViolation:
-        return False
-    return True
-
-
-def reserve_instance(connection: psycopg.Connection, seller_id: UUID) -> None:
-    connection.execute(
-        "INSERT INTO whatsapp_instances (id, seller_id, provider_instance_key) VALUES (%s, %s, %s) "
-        "ON CONFLICT (seller_id) DO NOTHING",
-        (uuid4(), seller_id, f"followup-{seller_id.hex}"),
-    )
+    return sellers.try_bind_phone(connection, seller_id, phone)
 
 
 def observe_instance(
@@ -95,10 +68,7 @@ def observe_instance(
 def synchronize(
     connection: psycopg.Connection, seller_id: UUID, current_phone: str | None, *, start: bool,
 ) -> dict:
-    instance = connection.execute(
-        "SELECT id, provider_instance_key, connection_status, qr_pairing_pending FROM whatsapp_instances WHERE seller_id = %s",
-        (seller_id,),
-    ).fetchone()
+    instance = repository.find_instance(connection, seller_id)
     if not instance:
         return {"status": "idle", "qr_code": None}
 
@@ -106,30 +76,10 @@ def synchronize(
     status, qr = observe_instance(connection, seller_id, current_phone, key, previous_status, start=start)
     qr_confirmed = status == "connected" and pairing_pending
     pairing_pending = status == "awaiting_scan" and (pairing_pending or qr is not None)
-    (paired_at,) = connection.execute(
-        """
-        UPDATE whatsapp_instances
-        SET last_status_at = clock_timestamp(),
-            connected_at = CASE WHEN %s = 'connected' AND connection_status <> 'connected'
-                                THEN clock_timestamp() ELSE connected_at END,
-            connection_status = %s,
-            qr_pairing_pending = %s,
-            qr_paired_at = CASE WHEN %s THEN clock_timestamp() ELSE qr_paired_at END
-        WHERE id = %s
-        RETURNING qr_paired_at
-        """,
-        (status, status, pairing_pending, qr_confirmed, instance_id),
-    ).fetchone()
+    paired_at = repository.record_observation(connection, instance_id, status, pairing_pending, qr_confirmed)
     if qr_confirmed:
-        connection.execute(
-            """
-            INSERT INTO management_groups (seller_id, instance_id, checked_connection_at)
-            VALUES (%s, %s, %s)
-            ON CONFLICT (seller_id) WHERE archived_at IS NULL DO NOTHING
-            """,
-            (seller_id, instance_id, paired_at),
-        )
-        connection.execute("SELECT pg_notify(%s, '')", (APP_WORK_CHANNEL,))
+        group_repository.ensure_after_pairing(connection, seller_id, instance_id, paired_at)
+        notify_work(connection)
     return {"status": status, "qr_code": qr}
 
 
@@ -143,7 +93,7 @@ def connection_status(digest: bytes, *, start: bool, session: bool) -> dict:
             check_credential(connection, digest, seller_id, session=session)
             return result
 
-        reserve_instance(connection, seller_id)
+        repository.reserve_instance(connection, seller_id)
 
     # Keep the reservation across provider timeouts, then serialize QR generation for this seller.
     with connect() as connection:

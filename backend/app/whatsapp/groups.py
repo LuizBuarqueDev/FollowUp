@@ -1,15 +1,14 @@
 import argparse
 import logging
-from datetime import datetime
 from threading import Event
-from typing import NamedTuple
 from uuid import UUID
 
 import psycopg
 
-from app.core.database import connect
+from app.core.database import connect, try_worker_lock
 from app.followups.timing import followup_delay_label, followup_delay_minutes
-from app.whatsapp import evolution
+from app.whatsapp import evolution, group_repository as repository
+from app.whatsapp.group_repository import GroupTarget
 
 BATCH_SIZE = 10
 PAIRING_CHECK_BATCH_SIZE = 2
@@ -22,35 +21,6 @@ logger = logging.getLogger(__name__)
 
 class GroupReplacementUnavailable(RuntimeError):
     pass
-
-
-class GroupTarget(NamedTuple):
-    id: UUID
-    instance_id: UUID
-    group_id: str | None
-    name: str
-    phone: str
-    instance_key: str
-    qr_paired_at: datetime | None
-    missing_connection_at: datetime | None
-
-
-def group_target(db, seller_id: UUID, states: list[str], *, lock: bool = False) -> GroupTarget | None:
-    query = """
-        SELECT group_link.id, group_link.instance_id, group_link.provider_group_id,
-               seller.name, seller.phone_e164, instance.provider_instance_key,
-               instance.qr_paired_at, group_link.missing_connection_at
-        FROM management_groups AS group_link
-        JOIN sellers AS seller ON seller.id = group_link.seller_id
-        JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-        WHERE seller.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-            AND instance.connection_status = 'connected' AND group_link.archived_at IS NULL
-            AND group_link.state = ANY(%s)
-    """
-    if lock:
-        query += " FOR UPDATE OF seller, group_link"
-    row = db.execute(query, (seller_id, states)).fetchone()
-    return GroupTarget(*row) if row else None
 
 
 def confirmed_groups(target: GroupTarget) -> dict[str, str | None]:
@@ -68,7 +38,7 @@ def confirmed_groups(target: GroupTarget) -> dict[str, str | None]:
 
 def replace_missing_group(db, seller_id: UUID, *, after_pairing: bool = False) -> bool:
     states = ["complete"] if after_pairing else ["linked", "complete", "review_welcome"]
-    target = group_target(db, seller_id, states)
+    target = repository.group_target(db, seller_id, states)
     if not target or target.group_id is None:
         raise GroupReplacementUnavailable("Nenhum grupo vinculado elegível para substituição.")
 
@@ -80,79 +50,41 @@ def replace_missing_group(db, seller_id: UUID, *, after_pairing: bool = False) -
 
     # A consulta ao Evolution pode demorar. Confirme o vínculo sob bloqueio antes de alterá-lo.
     with db.transaction():
-        if group_target(db, seller_id, states, lock=True) != target:
+        if repository.group_target(db, seller_id, states, lock=True) != target:
             raise GroupReplacementUnavailable("O cadastro mudou durante a consulta. O vínculo foi mantido.")
         if available:
-            db.execute(
-                "UPDATE management_groups SET checked_connection_at = %s, missing_connection_at = NULL WHERE id = %s",
-                (target.qr_paired_at, target.id),
-            )
+            repository.mark_pairing_checked(db, target.id, target.qr_paired_at)
             if not after_pairing:
                 print("O grupo vinculado continua acessível. O vínculo foi mantido.")
             return False
         if after_pairing and target.missing_connection_at != target.qr_paired_at:
-            db.execute(
-                """
-                UPDATE management_groups SET missing_connection_at = %s, next_attempt_at = now() + interval '30 seconds'
-                WHERE id = %s
-                """,
-                (target.qr_paired_at, target.id),
-            )
+            repository.defer_pairing_check(db, target.id, target.qr_paired_at)
             return False
-        db.execute("UPDATE management_groups SET archived_at = now() WHERE id = %s", (target.id,))
-        db.execute(
-            "INSERT INTO management_groups (seller_id, instance_id, checked_connection_at) VALUES (%s, %s, %s)",
-            (seller_id, target.instance_id, target.qr_paired_at),
-        )
+        repository.archive_group(db, target.id)
+        repository.insert_replacement(db, seller_id, target.instance_id, target.qr_paired_at)
     return True
 
 
 def check_paired_groups(db, seller_id: UUID | None, stop: Event | None) -> None:
-    pairings = db.execute(
-        """
-        SELECT group_link.id, group_link.seller_id, instance.qr_paired_at FROM management_groups AS group_link
-        JOIN sellers AS seller ON seller.id = group_link.seller_id
-        JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-        WHERE group_link.archived_at IS NULL AND group_link.state = 'complete'
-            AND group_link.next_attempt_at <= now() AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-            AND instance.connection_status = 'connected' AND instance.qr_paired_at IS NOT NULL
-            AND group_link.checked_connection_at IS DISTINCT FROM instance.qr_paired_at
-            AND (%s::uuid IS NULL OR seller.id = %s)
-        ORDER BY group_link.next_attempt_at, group_link.id LIMIT %s
-        """,
-        (seller_id, seller_id, PAIRING_CHECK_BATCH_SIZE),
-    ).fetchall()
+    pairings = repository.due_pairing_checks(db, seller_id, PAIRING_CHECK_BATCH_SIZE)
     for group_link_id, candidate_id, paired_at in pairings:
         if stop is not None and stop.is_set():
             return
         try:
             replace_missing_group(db, candidate_id, after_pairing=True)
         except GroupReplacementUnavailable as error:
-            db.execute(
-                """
-                UPDATE management_groups SET checked_connection_at = %s, missing_connection_at = NULL
-                WHERE id = %s
-                """,
-                (paired_at, group_link_id),
-            )
+            repository.mark_pairing_checked(db, group_link_id, paired_at)
             logger.warning("Verificação após pareamento inconclusiva (%s)", error)
 
 
 def recover_reviewed_creation(db, seller_id: UUID, group_id: str | None) -> None:
     states = ["review_create"]
-    target = group_target(db, seller_id, states)
+    target = repository.group_target(db, seller_id, states)
     if not target:
         raise GroupReplacementUnavailable("Nenhuma criação em revisão para este vendedor.")
 
     groups = confirmed_groups(target)
-    history = dict(db.execute(
-        """
-        SELECT provider_group_id, id FROM management_groups
-        WHERE seller_id = %s AND instance_id = %s AND archived_at IS NOT NULL AND provider_group_id IS NOT NULL
-        ORDER BY archived_at DESC, id
-        """,
-        (seller_id, target.instance_id),
-    ).fetchall())
+    history = repository.archived_group_ids(db, seller_id, target.instance_id)
     subject = evolution.management_group_subject(target.name)
     candidates = {jid for jid, title in groups.items() if jid in history or title == subject}
     if group_id is None and not candidates and history:
@@ -169,37 +101,14 @@ def recover_reviewed_creation(db, seller_id: UUID, group_id: str | None) -> None
         raise GroupReplacementUnavailable("Existe grupo candidato. Confirme o grupo e use --adopt-group.")
 
     with db.transaction():
-        if group_target(db, seller_id, states, lock=True) != target:
+        if repository.group_target(db, seller_id, states, lock=True) != target:
             raise GroupReplacementUnavailable("O cadastro mudou durante a consulta. A revisão foi mantida.")
         if group_id in history:
-            db.execute("UPDATE management_groups SET archived_at = now() WHERE id = %s", (target.id,))
-            db.execute(
-                """
-                UPDATE management_groups SET archived_at = NULL, checked_connection_at = %s,
-                    missing_connection_at = NULL, next_attempt_at = now() WHERE id = %s
-                """,
-                (target.qr_paired_at, history[group_id]),
-            )
+            repository.archive_group(db, target.id)
+            repository.restore_archived_group(db, history[group_id], target.qr_paired_at)
         else:
             state = "linked" if group_id else "pending"
-            db.execute(
-                """
-                UPDATE management_groups SET provider_group_id = %s, state = %s,
-                    checked_connection_at = %s, missing_connection_at = NULL, next_attempt_at = now()
-                WHERE id = %s
-                """,
-                (group_id, state, target.qr_paired_at, target.id),
-            )
-
-
-def defer(db, group_link_id: UUID, state: str) -> None:
-    db.execute(
-        """
-        UPDATE management_groups SET state = %s, next_attempt_at = now() + interval '1 minute'
-        WHERE id = %s
-        """,
-        (state, group_link_id),
-    )
+            repository.resolve_creation(db, target.id, group_id, state, target.qr_paired_at)
 
 
 def advance(db, group_link_id: UUID, state: str) -> bool:
@@ -208,29 +117,13 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
     review = "review_create" if creating else "review_welcome"
 
     # Commit the intention before issuing any request that changes WhatsApp.
-    reserved = db.execute(
-        "UPDATE management_groups SET state = %s WHERE id = %s AND archived_at IS NULL AND state = %s RETURNING id",
-        (in_flight, group_link_id, state),
-    ).fetchone()
-    if not reserved:
+    if not repository.reserve(db, group_link_id, state, in_flight):
         return False
 
     with db.transaction():
-        target = db.execute(
-            """
-            SELECT seller.name, seller.phone_e164, instance.provider_instance_key, group_link.provider_group_id,
-                   instance.qr_paired_at
-            FROM management_groups AS group_link
-            JOIN sellers AS seller ON seller.id = group_link.seller_id
-            JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-            WHERE group_link.id = %s AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-                AND instance.connection_status = 'connected'
-            FOR UPDATE OF seller
-            """,
-            (group_link_id,),
-        ).fetchone()
+        target = repository.lock_ready_target(db, group_link_id)
         if not target:
-            defer(db, group_link_id, state)
+            repository.defer(db, group_link_id, state)
             return False
         name, phone, instance_key, group_id, paired_at = target
 
@@ -239,7 +132,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
         except evolution.EvolutionUnavailable:
             connected = False
         if not connected:
-            defer(db, group_link_id, state)
+            repository.defer(db, group_link_id, state)
             return False
 
         try:
@@ -247,13 +140,7 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                 group_id = evolution.create_management_group(
                     instance_key, evolution.management_group_subject(name), GROUP_DESCRIPTION, phone,
                 )
-                db.execute(
-                    """
-                    UPDATE management_groups SET provider_group_id = %s, state = 'linked',
-                        checked_connection_at = %s, missing_connection_at = NULL WHERE id = %s
-                    """,
-                    (group_id, paired_at, group_link_id),
-                )
+                repository.record_created_group(db, group_link_id, group_id, paired_at)
             else:
                 delay = followup_delay_label(followup_delay_minutes(db))
                 text = (
@@ -262,12 +149,9 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                     f"O prazo padrão de acompanhamento é de {delay}."
                 )
                 message_id = evolution.send_group_text(instance_key, group_id, text)
-                db.execute(
-                    "UPDATE management_groups SET welcome_message_id = %s, state = 'complete' WHERE id = %s",
-                    (message_id, group_link_id),
-                )
+                repository.record_welcome(db, group_link_id, message_id)
         except evolution.EvolutionUnavailable as error:
-            db.execute("UPDATE management_groups SET state = %s WHERE id = %s", (review, group_link_id))
+            repository.mark_review(db, group_link_id, review)
             logger.warning("Management group requires review (%s, %s)", review, error)
             return False
     return True
@@ -284,21 +168,12 @@ def run(
     with connect() as db:
         db.autocommit = True
         # A new worker can inspect interrupted intents only after the old session releases this lock.
-        if not db.execute("SELECT pg_try_advisory_lock(%s, %s)", WORKER_LOCK).fetchone()[0]:
+        if not try_worker_lock(db, WORKER_LOCK):
             if seller_id is not None:
                 print("Outra execução está processando grupos.")
             return
 
-        scope = (seller_id, seller_id)
-        interrupted = db.execute(
-            """
-            UPDATE management_groups
-            SET state = CASE state WHEN 'creating' THEN 'review_create' ELSE 'review_welcome' END
-            WHERE archived_at IS NULL AND state IN ('creating', 'sending')
-                AND (%s::uuid IS NULL OR seller_id = %s)
-            """,
-            scope,
-        ).rowcount
+        interrupted = repository.review_interrupted(db, seller_id)
         if interrupted:
             logger.warning("Interrupted management group operations require review (%s)", interrupted)
 
@@ -308,19 +183,7 @@ def run(
             recover_reviewed_creation(db, seller_id, adopt_group)
         if not replace_missing and not recovering_review:
             check_paired_groups(db, seller_id, stop)
-        ready = db.execute(
-            """
-            SELECT group_link.id, group_link.state FROM management_groups AS group_link
-            JOIN sellers AS seller ON seller.id = group_link.seller_id
-            JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
-            WHERE group_link.archived_at IS NULL
-                AND group_link.state IN ('pending', 'linked') AND group_link.next_attempt_at <= now()
-                AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
-                AND instance.connection_status = 'connected' AND (%s::uuid IS NULL OR seller.id = %s)
-            ORDER BY group_link.next_attempt_at, group_link.seller_id LIMIT %s
-            """,
-            (*scope, BATCH_SIZE),
-        ).fetchall()
+        ready = repository.due_groups(db, seller_id, BATCH_SIZE)
         for group_link_id, state in ready:
             if stop is not None and stop.is_set():
                 return
@@ -329,11 +192,8 @@ def run(
                 advance(db, group_link_id, "linked")
 
         if seller_id is not None:
-            current = db.execute(
-                "SELECT state FROM management_groups WHERE seller_id = %s AND archived_at IS NULL",
-                (seller_id,),
-            ).fetchone()
-            print("Estado do grupo =", current[0] if current else "sem vínculo elegível")
+            current = repository.current_state(db, seller_id)
+            print("Estado do grupo =", current or "sem vínculo elegível")
 
 
 def main() -> None:

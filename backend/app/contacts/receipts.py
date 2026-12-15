@@ -2,7 +2,9 @@ import logging
 from threading import Event
 from uuid import UUID
 
-from app.core.database import connect
+from app.contacts import repository
+from app.core.database import connect, try_worker_lock
+from app.sellers.repository import lock_status_and_phone
 from app.whatsapp import evolution
 
 LOCK = (67745, 5)
@@ -20,32 +22,14 @@ FOLLOWUP_STATES = {
 
 
 def send_receipt(db, event_id: UUID) -> None:
-    reserved = db.execute(
-        "UPDATE contact_receipts SET state = 'sending' WHERE event_id = %s AND state = 'pending' RETURNING seller_id",
-        (event_id,),
-    ).fetchone()
-    if not reserved:
+    seller_id = repository.reserve_receipt(db, event_id)
+    if seller_id is None:
         return
-    seller_id = reserved[0]
     with db.transaction():
-        seller = db.execute("SELECT status, phone_e164 FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)).fetchone()
-        receipt = db.execute(
-            """
-            SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
-                   followup.state, to_char(followup.due_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
-                   receipt.new_customer
-            FROM contact_receipts AS receipt
-            JOIN processed_events AS event ON event.id = receipt.event_id
-            JOIN management_groups AS group_link ON group_link.id = event.group_id
-            JOIN whatsapp_instances AS instance ON instance.id = event.instance_id
-            JOIN followups AS followup ON followup.id = receipt.followup_id
-            JOIN customers AS customer ON customer.id = followup.customer_id
-            WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
-            """,
-            (event_id,),
-        ).fetchone()
+        seller = lock_status_and_phone(db, seller_id)
+        receipt = repository.receipt_target(db, event_id)
         if not seller or seller[0] != "active" or seller[1] is None or not receipt:
-            db.execute("UPDATE contact_receipts SET state = 'skipped' WHERE event_id = %s", (event_id,))
+            repository.set_receipt_state(db, event_id, "skipped")
             return
 
         instance_key, group_jid, name, state, due_at, new = receipt
@@ -54,13 +38,7 @@ def send_receipt(db, event_id: UUID) -> None:
         except evolution.EvolutionUnavailable:
             connected = False
         if not connected:
-            db.execute(
-                """
-                UPDATE contact_receipts SET state = 'pending', next_attempt_at = now() + interval '1 minute'
-                WHERE event_id = %s
-                """,
-                (event_id,),
-            )
+            repository.defer_receipt(db, event_id)
             return
 
         if new:
@@ -70,13 +48,10 @@ def send_receipt(db, event_id: UUID) -> None:
         try:
             message_id = evolution.send_group_text(instance_key, group_jid, text)
         except evolution.EvolutionUnavailable:
-            db.execute("UPDATE contact_receipts SET state = 'review' WHERE event_id = %s", (event_id,))
+            repository.set_receipt_state(db, event_id, "review")
             logger.warning("Confirmação de cadastro de contato em revisão.")
             return
-        db.execute(
-            "UPDATE contact_receipts SET state = 'accepted', provider_message_id = %s WHERE event_id = %s",
-            (message_id, event_id),
-        )
+        repository.set_receipt_state(db, event_id, "accepted", message_id)
 
 
 def run(stop: Event) -> None:
@@ -84,17 +59,10 @@ def run(stop: Event) -> None:
         return
     with connect() as db:
         db.autocommit = True
-        if not db.execute("SELECT pg_try_advisory_lock(%s, %s)", LOCK).fetchone()[0]:
+        if not try_worker_lock(db, LOCK):
             return
-        db.execute("UPDATE contact_receipts SET state = 'review' WHERE state = 'sending'")
-        events = db.execute(
-            """
-            SELECT event_id FROM contact_receipts WHERE state = 'pending' AND next_attempt_at <= now()
-            ORDER BY next_attempt_at, event_id LIMIT %s
-            """,
-            (BATCH_SIZE,),
-        ).fetchall()
-        for (event_id,) in events:
+        repository.review_interrupted_receipts(db)
+        for event_id in repository.due_receipts(db, BATCH_SIZE):
             if stop.is_set():
                 return
             send_receipt(db, event_id)
