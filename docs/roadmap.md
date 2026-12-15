@@ -88,6 +88,8 @@ Em `FU-06` e `FU-07`, o FastAPI passou a reservar acompanhamentos vencidos, veri
 
 Em `FU-07`, o worker registra no Uvicorn o total reservado e os resultados de cada ciclo com trabalho. A validação local com a configuração de log do Uvicorn confirmou os contadores e a omissão dos dados dos acompanhamentos, inclusive em caso de erro.
 
+Em `FU-07`, a mensagem padrão passou a perguntar se o cliente ainda tem interesse em continuar a negociação. O teste local validou a migração em bancos novos e existentes, o envio dos três parágrafos ao Evolution simulado e a preservação dos modelos personalizados e do histórico. A publicação segue pendente.
+
 No piloto de `VAL-03` no Coolify, um contato de teste venceu após dois minutos e ficou bloqueado enquanto o consentimento estava pendente. Assim que o operador confirmou e registrou a autorização, o Evolution aceitou o envio em uma única tentativa, e o PostgreSQL registrou `sent` com a referência do provedor. A confirmação de entrega no aparelho e o cenário de 14 dias seguem pendentes.
 
 A resposta de `FU-05` no grupo passou a mostrar a fila do vendedor e o tempo restante, em uma mensagem por compartilhamento de cartões. Em `FU-07`, a reserva descarta acompanhamentos com tentativa aberta, aceita ou em revisão. PostgreSQL, FastAPI e Evolution simulado confirmaram a ordem da lista, o isolamento entre vendedores, a resposta única a reentregas concorrentes, a preservação do prazo original e a ausência de nova chamada após aceite ou timeout, inclusive quando o item foi recolocado na fila pela fixture. A publicação desta alteração e a validação da nova mensagem pelo WhatsApp real seguem pendentes.
