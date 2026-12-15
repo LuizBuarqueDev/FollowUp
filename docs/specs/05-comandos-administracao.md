@@ -9,7 +9,7 @@ O grupo de gerenciamento é a interface de operação do vendedor. O backend apl
 | Comando | Comportamento |
 | --- | --- |
 | `30` | Respondendo ao cartão, muda o vencimento para daqui a 30 dias. Com referência da fila, use `30 F123`. Também aceita `ALTERAR 30` e `PRAZO 30`. |
-| `rm` | Respondendo ao cartão, retira o acompanhamento da fila e preserva o histórico. Com referência da fila, use `rm F123`. Também aceita `REMOVER`. |
+| `rm` | Respondendo ao cartão, retira o acompanhamento da fila e preserva o histórico. Para adicionar novamente após a remoção, compartilhe o cartão. Com referência da fila, use `rm F123`. Também aceita `REMOVER`. |
 | `ls` | Mostra a fila atual, ordenada pelo vencimento, sem precisar responder a um cartão. Também aceita `LISTAR`. |
 | `?` | Mostra a lista de comandos. Também aceita `AJUDA`. A mesma lista aparece nas boas-vindas de um grupo novo. |
 
@@ -24,5 +24,5 @@ O painel autenticado começa em `FU-03` com o ciclo de vida dos vendedores e a g
 | ID | Verificação |
 | --- | --- |
 | CMD-01 | Criar um grupo e conferir a lista nas boas-vindas. No grupo vinculado, pedir `?` e `ls`, alterar um prazo e remover um acompanhamento por resposta ao cartão ou pelo código da fila. Conferir a lista atualizada, com nome, telefone, código e tempo restante. |
-| CMD-02 | Reentregar comandos de alteração e remoção e verificar um único efeito. Testar valores inválidos, citações de outros grupos, códigos de outros vendedores e acompanhamentos em envio ou revisão. |
+| CMD-02 | Reentregar comandos de alteração e remoção e verificar um único efeito. Compartilhar novamente um cartão removido e conferir o novo prazo e o histórico do cancelamento. Testar valores inválidos, citações de outros grupos, códigos de outros vendedores e acompanhamentos em envio ou revisão. |
 | ADM-01 | Com credencial administrativa, configurar prazo e modelo, desativar e reativar vendedor, gerar senha e consultar estado da instância e falhas de envio. Verificar que a sessão do vendedor é recusada nessas operações. |

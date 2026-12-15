@@ -67,15 +67,28 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
         (seller_id, contact.name, contact.phone),
     ).fetchone()
     if customer is None:
-        # The transaction starts before the seller lock, so a share during an in-flight send stays on that schedule.
+        # Use when the share reached the database, before it waited for a concurrent send or removal.
         current = db.execute(
             """
             SELECT customer.id, followup.id,
-                followup.state = 'sent' AND NOT EXISTS (
-                    SELECT 1 FROM message_logs attempt
-                    WHERE attempt.followup_id = followup.id AND attempt.state = 'accepted'
-                        AND GREATEST(attempt.completed_at, attempt.reconciled_at) > transaction_timestamp()
-                ) AS can_schedule_again
+                CASE followup.state
+                    WHEN 'sent' THEN NOT EXISTS (
+                        SELECT 1 FROM message_logs attempt
+                        WHERE attempt.followup_id = followup.id AND attempt.state = 'accepted'
+                            AND GREATEST(attempt.completed_at, attempt.reconciled_at) > transaction_timestamp()
+                    )
+                    WHEN 'cancelled' THEN followup.cancel_requested_at <= transaction_timestamp()
+                        AND EXISTS (
+                            SELECT 1 FROM contact_receipts removal
+                            WHERE removal.followup_id = followup.id AND removal.seller_id = followup.seller_id
+                                AND removal.command_result = 'removed'
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1 FROM message_logs attempt
+                            WHERE attempt.followup_id = followup.id AND attempt.state IN ('sending', 'uncertain', 'accepted')
+                        )
+                    ELSE false
+                END AS can_schedule_again
             FROM customers AS customer
             JOIN followups AS followup ON followup.customer_id = customer.id AND followup.seller_id = customer.seller_id
             WHERE customer.seller_id = %s AND customer.phone_e164 = %s
