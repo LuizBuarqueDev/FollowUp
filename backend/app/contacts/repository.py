@@ -52,31 +52,42 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
     customer = db.execute(
         """
         INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
-        ON CONFLICT (seller_id, phone_e164) DO NOTHING RETURNING id, created_at
+        ON CONFLICT (seller_id, phone_e164) DO NOTHING RETURNING id
         """,
         (seller_id, contact.name, contact.phone),
     ).fetchone()
-    if customer:
-        followup = db.execute(
+    if customer is None:
+        current = db.execute(
             """
-            INSERT INTO followups (seller_id, customer_id, due_at)
-            VALUES (%s, %s, %s + %s * interval '1 minute') RETURNING id
-            """,
-            (seller_id, customer[0], customer[1], delay_minutes),
-        ).fetchone()
-    else:
-        followup = db.execute(
-            """
-            SELECT followup.id FROM customers AS customer
-            JOIN followups AS followup ON followup.customer_id = customer.id
+            SELECT customer.id, followup.id,
+                followup.state = 'sent' AND NOT EXISTS (
+                    SELECT 1 FROM message_logs attempt
+                    WHERE attempt.followup_id = followup.id AND attempt.state = 'accepted'
+                        AND GREATEST(attempt.completed_at, attempt.reconciled_at) > transaction_timestamp()
+                ) AS can_schedule_again
+            FROM customers AS customer
+            JOIN followups AS followup ON followup.customer_id = customer.id AND followup.seller_id = customer.seller_id
             WHERE customer.seller_id = %s AND customer.phone_e164 = %s
+            ORDER BY followup.reference DESC LIMIT 1
             """,
             (seller_id, contact.phone),
         ).fetchone()
-    if followup is None:
-        raise RuntimeError("Missing contact follow-up data")
+        if current is None:
+            raise RuntimeError("Missing contact follow-up data")
+        customer_id, followup_id, can_schedule_again = current
+        if not can_schedule_again:
+            return followup_id, False
+    else:
+        (customer_id,) = customer
 
-    return followup[0], customer is not None
+    (followup_id,) = db.execute(
+        """
+        INSERT INTO followups (seller_id, customer_id, due_at)
+        VALUES (%s, %s, transaction_timestamp() + %s * interval '1 minute') RETURNING id
+        """,
+        (seller_id, customer_id, delay_minutes),
+    ).fetchone()
+    return followup_id, customer is not None
 
 
 def queue_receipt(db: Connection, event_id: UUID, seller_id: UUID, followup_id: UUID, new_customer: bool) -> None:
@@ -94,14 +105,17 @@ def reserve_receipt(db: Connection, event_id: UUID) -> UUID | None:
     return row[0] if row else None
 
 
-def receipt_target(db: Connection, event_id: UUID) -> tuple[str, str] | None:
+def receipt_target(db: Connection, event_id: UUID) -> tuple[str, str, str, str, bool] | None:
     return db.execute(
         """
-        SELECT instance.provider_instance_key, group_link.provider_group_id
+        SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
+            followup.state, followup.cancel_requested_at IS NOT NULL
         FROM contact_receipts AS receipt
         JOIN processed_events AS event ON event.id = receipt.event_id
         JOIN management_groups AS group_link ON group_link.id = event.group_id
         JOIN whatsapp_instances AS instance ON instance.id = event.instance_id
+        JOIN followups AS followup ON followup.id = receipt.followup_id AND followup.seller_id = receipt.seller_id
+        JOIN customers AS customer ON customer.id = followup.customer_id AND customer.seller_id = receipt.seller_id
         WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
             AND event.event_type = 'forwarded_contact'
         """,

@@ -87,7 +87,7 @@ python -m app.followup_timing --use-default
 
 ## Testar o envio de acompanhamentos
 
-O executor inicia junto com a API. Use um número de teste autorizado a receber o acompanhamento. No terminal privado do `backend`, confirme o prazo de teste com `python -m app.followup_timing --test-minutes 2` antes de compartilhar o cartão. O prazo vale para novos contatos.
+O executor inicia junto com a API. Use um número de teste autorizado a receber o acompanhamento. No terminal privado do `backend`, confirme o prazo de teste com `python -m app.followup_timing --test-minutes 2` antes de compartilhar o cartão. O prazo vale para novos agendamentos, inclusive para um contato compartilhado novamente após um envio aceito.
 
 Após receber a confirmação no grupo, registre a autorização com o administrador cadastrado e a referência da evidência. Use a mesma combinação de vendedor e telefone para conferir o resultado.
 

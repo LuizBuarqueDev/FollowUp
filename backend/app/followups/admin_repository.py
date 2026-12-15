@@ -9,6 +9,7 @@ def find_customer_followup(db: Connection, seller_id: UUID, phone: str) -> tuple
         """
         SELECT c.id, f.id FROM customers c JOIN followups f ON f.customer_id = c.id AND f.seller_id = c.seller_id
         WHERE c.seller_id = %s AND c.phone_e164 = %s
+        ORDER BY f.reference DESC LIMIT 1
         """,
         (seller_id, phone),
     ).fetchone()

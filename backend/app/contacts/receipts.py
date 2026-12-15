@@ -4,7 +4,7 @@ from uuid import UUID
 
 from app.contacts import repository
 from app.core.database import connect, try_worker_lock
-from app.followups.waiting_list import waiting_list_text
+from app.followups.waiting_list import empty_queue_text, waiting_list_text
 from app.sellers.repository import lock_status_and_phone
 from app.whatsapp import evolution
 
@@ -24,7 +24,7 @@ def send_receipt(db, event_id: UUID) -> None:
             repository.set_receipt_state(db, event_id, "skipped")
             return
 
-        instance_key, group_jid = receipt
+        instance_key, group_jid, customer_name, followup_state, cancel_requested = receipt
         try:
             connected = evolution.confirmed_owner(instance_key, seller[1])
         except evolution.EvolutionUnavailable:
@@ -34,6 +34,8 @@ def send_receipt(db, event_id: UUID) -> None:
             return
 
         text = waiting_list_text(db, seller_id)
+        if text is None:
+            text = empty_queue_text(customer_name, followup_state, cancel_requested)
         try:
             message_id = evolution.send_group_text(instance_key, group_jid, text)
         except evolution.EvolutionUnavailable:

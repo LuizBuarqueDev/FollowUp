@@ -7,6 +7,12 @@ from app.followups.queue import waiting_entries
 
 MAX_MESSAGE_BYTES = 4000
 MAX_FOOTER_BYTES = 64
+INACTIVE_FOLLOWUP_MESSAGES = {
+    "sent": "O acompanhamento de {name} já foi enviado.",
+    "cancelled": "O acompanhamento de {name} foi cancelado.",
+    "failed": "O envio do acompanhamento de {name} falhou.",
+    "uncertain": "O envio do acompanhamento de {name} está em revisão.",
+}
 
 
 def remaining_label(seconds: Decimal, state: str) -> str:
@@ -29,10 +35,17 @@ def remaining_label(seconds: Decimal, state: str) -> str:
     return f"{seconds} s"
 
 
-def waiting_list_text(db, seller_id: UUID) -> str:
+def empty_queue_text(name: str, state: str, cancel_requested: bool) -> str:
+    message = INACTIVE_FOLLOWUP_MESSAGES.get(state)
+    if message is None and cancel_requested:
+        message = "O cancelamento do acompanhamento de {name} foi solicitado."
+    return f"Fila de espera vazia.\n{message.format(name=name)}" if message else "Fila de espera vazia."
+
+
+def waiting_list_text(db, seller_id: UUID) -> str | None:
     rows = waiting_entries(db, seller_id, MAX_MESSAGE_BYTES // 10)
     if not rows:
-        return "Fila de espera vazia."
+        return None
 
     lines = ["Fila de espera"]
     used_bytes = len(lines[0].encode())
