@@ -1,7 +1,9 @@
+from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
 from app.core.database import connect
+from app.sellers.repository import lock_status_and_phone
 
 
 BATCH_SIZE = 5
@@ -49,9 +51,13 @@ def claim_due() -> list[Claim]:
         rows = db.execute(
             """
             WITH due AS (
-                SELECT id FROM followups WHERE state = 'pending' AND due_at <= clock_timestamp()
-                    AND next_attempt_at <= clock_timestamp()
-                ORDER BY due_at, id LIMIT %s FOR UPDATE SKIP LOCKED
+                SELECT f.id FROM followups f WHERE f.state = 'pending' AND f.due_at <= clock_timestamp()
+                    AND f.next_attempt_at <= clock_timestamp()
+                    AND NOT EXISTS (
+                        SELECT 1 FROM message_logs attempt WHERE attempt.followup_id = f.id
+                            AND attempt.state IN ('sending', 'accepted', 'uncertain')
+                    )
+                ORDER BY f.due_at, f.id LIMIT %s FOR UPDATE OF f SKIP LOCKED
             )
             UPDATE followups SET state = 'processing', reservation_id = gen_random_uuid(),
                 reservation_expires_at = clock_timestamp() + interval '2 minutes'
@@ -63,9 +69,7 @@ def claim_due() -> list[Claim]:
 
 
 def locked_delivery(db, claim: Claim) -> Delivery | None:
-    seller = db.execute(
-        "SELECT status, phone_e164 FROM sellers WHERE id = %s FOR UPDATE", (claim.seller_id,),
-    ).fetchone()
+    seller = lock_status_and_phone(db, claim.seller_id)
     if seller is None:
         return None
     row = db.execute(
@@ -125,3 +129,17 @@ def rate_limited_attempts(db, followup_id: UUID) -> int:
     return db.execute(
         "SELECT count(*) FROM message_logs WHERE followup_id = %s AND reason = 'rate_limited'", (followup_id,),
     ).fetchone()[0]
+
+
+def waiting_entries(db, seller_id: UUID, limit: int) -> list[tuple[str, str, Decimal, int]]:
+    return db.execute(
+        """
+        SELECT c.name, f.state, extract(epoch FROM f.due_at - statement_timestamp()), count(*) OVER ()
+        FROM followups f JOIN customers c ON c.id = f.customer_id AND c.seller_id = f.seller_id
+        WHERE f.seller_id = %s AND f.state IN ('pending', 'processing', 'blocked')
+            AND f.cancel_requested_at IS NULL
+        ORDER BY (f.due_at <= statement_timestamp()), f.due_at, f.reference
+        LIMIT %s
+        """,
+        (seller_id, limit),
+    ).fetchall()

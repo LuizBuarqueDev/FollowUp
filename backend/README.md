@@ -10,14 +10,16 @@ Serviço FastAPI responsável pela autorização, integração com o Evolution, 
 | `app/admin/` | Sessões administrativas, rotas do painel e criação de administradores. |
 | `app/sellers/` | Cadastro com autoria, senhas, sessões do vendedor e operações sobre contas. |
 | `app/whatsapp/` | Cliente Evolution, conexão, QR Code, cache de conexão e grupos de gerenciamento. |
-| `app/contacts/` | Validação de cartões, cadastro no grupo, autenticação dos eventos e fila de confirmações. |
-| `app/followups/` | Prazos, consentimento e administração de tentativas. `worker.py` dispara ciclos, `queue.py` cuida das reservas e de seu estado no PostgreSQL, e `delivery.py` decide elegibilidade e controla o envio pelo Evolution. |
+| `app/contacts/` | `webhook_routes.py` valida a entrada HTTP, `ingestion.py` registra os cartões por meio de `repository.py`, e `receipts.py` coordena a resposta no grupo. `webhook_subscription.py` aplica regras da assinatura com `subscription_repository.py` e `evolution_subscription.py`. |
+| `app/followups/` | `worker.py` dispara ciclos, `queue.py` concentra as consultas da fila e as reservas, e `delivery.py` decide elegibilidade e controla o envio. O console administrativo chama `administration.py`, que usa `admin_repository.py` para persistir consentimentos, conciliações e modelos. |
 | `app/core/` | PostgreSQL, migrações, Redis, credenciais e configurações compartilhadas. |
 | `app/http/` | Autenticação da API de frontend e rotas de saúde. |
 | `app/workers/` | Coordenação dos trabalhos de grupos, assinaturas e confirmações. |
 | `migrations/` | Migrações versionadas do PostgreSQL. |
 
 Use os pacotes acima para novos imports. Os módulos de comando na raiz de `app` encaminham para a implementação de cada área, preservando os comandos do terminal e a inicialização do container.
+
+Dentro de cada área, as rotas FastAPI cuidam de entradas, dependências e respostas HTTP. Os serviços coordenam regras de negócio e definem os limites das transações. Os repositórios mantêm o SQL e recebem a conexão do serviço quando várias operações precisam ser atômicas. Adaptadores encapsulam Redis e Evolution. Por exemplo, o webhook valida a requisição, `ingestion.py` decide se há cartões aceitos e `contacts/repository.py` registra evento, contato e agendamento na mesma transação.
 
 Em `FU-01`, `GET /health` e `HEAD /health` confirmam que o FastAPI responde pelo domínio público. Na rede privada, o Compose usa `GET /internal/health` para consultar o PostgreSQL com o usuário da aplicação. Essa rota retorna `503` se o banco estiver indisponível. Suba o serviço pelo [Docker Compose](../infra/README.md#executar-localmente) e consulte o [contrato das rotas de saúde](../docs/contratos.md#saúde-da-aplicação).
 

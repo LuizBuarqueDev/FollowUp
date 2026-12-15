@@ -48,18 +48,7 @@ def register_message(db: Connection, scope: tuple[UUID, UUID, UUID], message_id:
     return row[0] if row else None
 
 
-def register_message_item(db: Connection, scope: tuple[UUID, UUID, UUID], event_key: str) -> UUID:
-    (item_event_id,) = db.execute(
-        """
-        INSERT INTO processed_events (instance_id, seller_id, group_id, event_type, dedupe_key)
-        VALUES (%s, %s, %s, 'shared_contact_item', %s) RETURNING id
-        """,
-        (*scope, event_key),
-    ).fetchone()
-    return item_event_id
-
-
-def register_contact(db: Connection, seller_id: UUID, event_id: UUID, contact: Contact, delay_minutes: int) -> None:
+def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_minutes: int) -> tuple[UUID, bool]:
     customer = db.execute(
         """
         INSERT INTO customers (seller_id, name, phone_e164) VALUES (%s, %s, %s)
@@ -87,9 +76,13 @@ def register_contact(db: Connection, seller_id: UUID, event_id: UUID, contact: C
     if followup is None:
         raise RuntimeError("Missing contact follow-up data")
 
+    return followup[0], customer is not None
+
+
+def queue_receipt(db: Connection, event_id: UUID, seller_id: UUID, followup_id: UUID, new_customer: bool) -> None:
     db.execute(
         "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
-        (event_id, seller_id, followup[0], customer is not None),
+        (event_id, seller_id, followup_id, new_customer),
     )
 
 
@@ -101,19 +94,16 @@ def reserve_receipt(db: Connection, event_id: UUID) -> UUID | None:
     return row[0] if row else None
 
 
-def receipt_target(db: Connection, event_id: UUID) -> tuple[str, str, str, str, str, bool] | None:
+def receipt_target(db: Connection, event_id: UUID) -> tuple[str, str] | None:
     return db.execute(
         """
-        SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
-               followup.state, to_char(followup.due_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
-               receipt.new_customer
+        SELECT instance.provider_instance_key, group_link.provider_group_id
         FROM contact_receipts AS receipt
         JOIN processed_events AS event ON event.id = receipt.event_id
         JOIN management_groups AS group_link ON group_link.id = event.group_id
         JOIN whatsapp_instances AS instance ON instance.id = event.instance_id
-        JOIN followups AS followup ON followup.id = receipt.followup_id
-        JOIN customers AS customer ON customer.id = followup.customer_id
         WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
+            AND event.event_type = 'forwarded_contact'
         """,
         (event_id,),
     ).fetchone()

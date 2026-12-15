@@ -18,8 +18,8 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `message_logs` | UUID da tentativa, `seller_id`, `instance_id`, `followup_id`, versão do modelo, estado, referência externa, motivo sanitizado e datas. A tentativa em revisão guarda o autor e a referência da evidência ao ser conciliada. As confirmações operacionais do grupo ficam em `contact_receipts`. |
 | `global_settings` | Registro único com `default_followup_days` inicial de `14` e `followup_template_id` apontando para a versão vigente. |
 | `contact_service_settings` | Registro único com o segredo do webhook privado, gerado pelo backend, e o prazo opcional de teste em minutos. O segredo fica nas cópias protegidas do banco. As respostas administrativas e os logs ficam sem seu valor. |
-| `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. Para cartões no grupo, o evento principal deduplica a mensagem e serve para a primeira confirmação. O tipo `shared_contact_item` registra as demais confirmações, cada uma com chave derivada do UUID do evento principal e da posição do telefone na lista normalizada. |
-| `contact_receipts` | Confirmação de cadastro no grupo, com `event_id` único, `seller_id`, `followup_id`, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. As chaves estrangeiras exigem que o evento e o acompanhamento pertençam ao mesmo vendedor. |
+| `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. Para cartões no grupo, o evento da mensagem inteira deduplica os cadastros e a resposta com a fila. O tipo `shared_contact_item` identifica confirmações do fluxo anterior. |
+| `contact_receipts` | Resposta no grupo, com `event_id` único, `seller_id`, `followup_id` do primeiro cartão válido, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. As chaves estrangeiras exigem que o evento e o acompanhamento pertençam ao mesmo vendedor. |
 
 ## Integridade
 

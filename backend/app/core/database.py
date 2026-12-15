@@ -16,3 +16,8 @@ def notify_work(db: psycopg.Connection) -> None:
 
 def try_worker_lock(db: psycopg.Connection, lock: tuple[int, int]) -> bool:
     return db.execute("SELECT pg_try_advisory_lock(%s, %s)", lock).fetchone()[0]
+
+
+def check_available() -> None:
+    with psycopg.connect(connect_timeout=2, options="-c statement_timeout=2000") as db:
+        db.execute("SELECT 1")
