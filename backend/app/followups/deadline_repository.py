@@ -30,8 +30,8 @@ def followup_by_shared_card(
 def change_deadline(db: Connection, seller_id: UUID, followup_id: UUID, days: int, *, extend: bool) -> bool:
     return db.execute(
         """
-        UPDATE followups AS followup SET (due_at, next_attempt_at, state) = (
-            SELECT deadline.due_at, GREATEST(followup.next_attempt_at, deadline.due_at),
+        UPDATE followups AS followup SET (due_at, state) = (
+            SELECT deadline.due_at,
                 CASE WHEN deadline.due_at > statement_timestamp() THEN 'pending' ELSE followup.state END
             FROM (VALUES (
                 (CASE WHEN %s THEN followup.due_at ELSE transaction_timestamp() END) + %s * interval '24 hours'

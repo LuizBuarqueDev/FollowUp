@@ -1,8 +1,18 @@
+from typing import NamedTuple
 from uuid import UUID
 
 from psycopg import Connection
 
 from app.contacts.cards import Contact, GroupMessage
+
+
+class ReceiptTarget(NamedTuple):
+    instance_key: str
+    group_jid: str
+    customer_name: str | None
+    followup_state: str | None
+    cancel_requested: bool
+    deadline_result: str | None
 
 
 def lock_authorized_group(db: Connection, event: GroupMessage) -> tuple[UUID, UUID, UUID] | None:
@@ -36,14 +46,14 @@ def lock_authorized_group(db: Connection, event: GroupMessage) -> tuple[UUID, UU
     return (instance_id, seller_id, group[0]) if group else None
 
 
-def register_message(db: Connection, scope: tuple[UUID, UUID, UUID], message_id: str) -> UUID | None:
+def register_message(db: Connection, scope: tuple[UUID, UUID, UUID], message_id: str, *, event_type: str) -> UUID | None:
     row = db.execute(
         """
         INSERT INTO processed_events (instance_id, seller_id, group_id, event_type, dedupe_key)
-        VALUES (%s, %s, %s, 'forwarded_contact', %s)
+        VALUES (%s, %s, %s, %s, %s)
         ON CONFLICT (instance_id, event_type, dedupe_key) DO NOTHING RETURNING id
         """,
-        (*scope, message_id),
+        (*scope, event_type, message_id),
     ).fetchone()
     return row[0] if row else None
 
@@ -91,10 +101,14 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
     return followup_id, customer is not None
 
 
-def queue_receipt(db: Connection, event_id: UUID, seller_id: UUID, followup_id: UUID, new_customer: bool) -> None:
+def queue_receipt(
+    db: Connection, event_id: UUID, seller_id: UUID, followup_id: UUID | None, *,
+    new_customer: bool = False, deadline_result: str | None = None,
+) -> None:
     db.execute(
-        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer) VALUES (%s, %s, %s, %s)",
-        (event_id, seller_id, followup_id, new_customer),
+        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer, deadline_result) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (event_id, seller_id, followup_id, new_customer, deadline_result),
     )
 
 
@@ -106,22 +120,23 @@ def reserve_receipt(db: Connection, event_id: UUID) -> UUID | None:
     return row[0] if row else None
 
 
-def receipt_target(db: Connection, event_id: UUID) -> tuple[str, str, str, str, bool] | None:
-    return db.execute(
+def receipt_target(db: Connection, event_id: UUID) -> ReceiptTarget | None:
+    row = db.execute(
         """
         SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
-            followup.state, followup.cancel_requested_at IS NOT NULL
+            followup.state, followup.cancel_requested_at IS NOT NULL, receipt.deadline_result
         FROM contact_receipts AS receipt
         JOIN processed_events AS event ON event.id = receipt.event_id
         JOIN management_groups AS group_link ON group_link.id = event.group_id
         JOIN whatsapp_instances AS instance ON instance.id = event.instance_id
-        JOIN followups AS followup ON followup.id = receipt.followup_id AND followup.seller_id = receipt.seller_id
-        JOIN customers AS customer ON customer.id = followup.customer_id AND customer.seller_id = receipt.seller_id
+        LEFT JOIN followups AS followup ON followup.id = receipt.followup_id AND followup.seller_id = receipt.seller_id
+        LEFT JOIN customers AS customer ON customer.id = followup.customer_id AND customer.seller_id = receipt.seller_id
         WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
-            AND event.event_type = 'forwarded_contact'
+            AND event.event_type IN ('forwarded_contact', 'deadline_command')
         """,
         (event_id,),
     ).fetchone()
+    return ReceiptTarget(*row) if row else None
 
 
 def set_receipt_state(db: Connection, event_id: UUID, state: str, message_id: str | None = None) -> None:

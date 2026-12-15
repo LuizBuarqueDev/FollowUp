@@ -6,7 +6,7 @@ import psycopg
 from fastapi import APIRouter, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from app.contacts.ingestion import ingest_group_contacts
+from app.contacts.ingestion import ingest_group_message
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -33,8 +33,8 @@ async def evolution_webhook(request: Request) -> Response:
         return Response(status_code=400)
 
     try:
-        await run_in_threadpool(ingest_group_contacts, payload)
+        await run_in_threadpool(ingest_group_message, payload)
     except (psycopg.Error, RuntimeError) as error:
-        logger.warning("Cadastro de contato indisponível (%s)", type(error).__name__)
+        logger.warning("Processamento de mensagem do grupo indisponível (%s)", type(error).__name__)
         return Response(status_code=503)
     return Response(status_code=204)
