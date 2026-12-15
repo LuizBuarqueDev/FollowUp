@@ -12,7 +12,7 @@ class ReceiptTarget(NamedTuple):
     customer_name: str | None
     followup_state: str | None
     cancel_requested: bool
-    deadline_result: str | None
+    command_result: str | None
 
 
 def lock_authorized_group(db: Connection, event: GroupMessage) -> tuple[UUID, UUID, UUID] | None:
@@ -103,12 +103,12 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
 
 def queue_receipt(
     db: Connection, event_id: UUID, seller_id: UUID, followup_id: UUID | None, *,
-    new_customer: bool = False, deadline_result: str | None = None,
+    new_customer: bool = False, command_result: str | None = None,
 ) -> None:
     db.execute(
-        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer, deadline_result) "
+        "INSERT INTO contact_receipts (event_id, seller_id, followup_id, new_customer, command_result) "
         "VALUES (%s, %s, %s, %s, %s)",
-        (event_id, seller_id, followup_id, new_customer, deadline_result),
+        (event_id, seller_id, followup_id, new_customer, command_result),
     )
 
 
@@ -124,7 +124,7 @@ def receipt_target(db: Connection, event_id: UUID) -> ReceiptTarget | None:
     row = db.execute(
         """
         SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
-            followup.state, followup.cancel_requested_at IS NOT NULL, receipt.deadline_result
+            followup.state, followup.cancel_requested_at IS NOT NULL, receipt.command_result
         FROM contact_receipts AS receipt
         JOIN processed_events AS event ON event.id = receipt.event_id
         JOIN management_groups AS group_link ON group_link.id = event.group_id
@@ -132,7 +132,7 @@ def receipt_target(db: Connection, event_id: UUID) -> ReceiptTarget | None:
         LEFT JOIN followups AS followup ON followup.id = receipt.followup_id AND followup.seller_id = receipt.seller_id
         LEFT JOIN customers AS customer ON customer.id = followup.customer_id AND customer.seller_id = receipt.seller_id
         WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
-            AND event.event_type IN ('forwarded_contact', 'deadline_command')
+            AND event.event_type IN ('forwarded_contact', 'group_command')
         """,
         (event_id,),
     ).fetchone()

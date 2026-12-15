@@ -4,6 +4,7 @@ from uuid import UUID
 
 from app.contacts import repository
 from app.core.database import connect, try_worker_lock
+from app.followups.group_command_text import COMMAND_QUEUE_HEADERS, COMMAND_REPLIES
 from app.followups.waiting_list import empty_queue_text, waiting_list_text
 from app.sellers.repository import lock_status_and_phone
 from app.whatsapp import evolution
@@ -11,6 +12,18 @@ from app.whatsapp import evolution
 LOCK = (67745, 5)
 BATCH_SIZE = 10
 logger = logging.getLogger(__name__)
+
+
+def receipt_text(db, seller_id: UUID, receipt: repository.ReceiptTarget) -> str:
+    if receipt.command_result in COMMAND_REPLIES:
+        return COMMAND_REPLIES[receipt.command_result]
+    header = COMMAND_QUEUE_HEADERS.get(receipt.command_result, "")
+    text = waiting_list_text(db, seller_id, header=header)
+    if text is not None:
+        return text
+    if header:
+        return f"{header}\n\nFila de espera vazia."
+    return empty_queue_text(receipt.customer_name, receipt.followup_state, receipt.cancel_requested)
 
 
 def send_receipt(db, event_id: UUID) -> None:
@@ -24,23 +37,20 @@ def send_receipt(db, event_id: UUID) -> None:
             repository.set_receipt_state(db, event_id, "skipped")
             return
 
-        instance_key, group_jid, customer_name, followup_state, cancel_requested = receipt
         try:
-            connected = evolution.confirmed_owner(instance_key, seller[1])
+            connected = evolution.confirmed_owner(receipt.instance_key, seller[1])
         except evolution.EvolutionUnavailable:
             connected = False
         if not connected:
             repository.defer_receipt(db, event_id)
             return
 
-        text = waiting_list_text(db, seller_id)
-        if text is None:
-            text = empty_queue_text(customer_name, followup_state, cancel_requested)
+        text = receipt_text(db, seller_id, receipt)
         try:
-            message_id = evolution.send_group_text(instance_key, group_jid, text)
+            message_id = evolution.send_group_text(receipt.instance_key, receipt.group_jid, text)
         except evolution.EvolutionUnavailable:
             repository.set_receipt_state(db, event_id, "review")
-            logger.warning("Mensagem da fila de espera em revisão.")
+            logger.warning("Resposta no grupo em revisão.")
             return
         repository.set_receipt_state(db, event_id, "accepted", message_id)
 

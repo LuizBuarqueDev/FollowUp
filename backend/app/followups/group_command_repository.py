@@ -27,16 +27,11 @@ def followup_by_shared_card(
     return row[0] if row else None
 
 
-def change_deadline(db: Connection, seller_id: UUID, followup_id: UUID, days: int, *, extend: bool) -> bool:
+def change_deadline(db: Connection, seller_id: UUID, followup_id: UUID, days: int) -> bool:
     return db.execute(
         """
-        UPDATE followups AS followup SET (due_at, state) = (
-            SELECT deadline.due_at,
-                CASE WHEN deadline.due_at > statement_timestamp() THEN 'pending' ELSE followup.state END
-            FROM (VALUES (
-                (CASE WHEN %s THEN followup.due_at ELSE transaction_timestamp() END) + %s * interval '24 hours'
-            )) AS deadline(due_at)
-        )
+        UPDATE followups AS followup
+        SET due_at = transaction_timestamp() + %s * interval '24 hours', state = 'pending'
         WHERE followup.seller_id = %s AND followup.id = %s AND followup.state IN ('pending', 'blocked')
             AND followup.cancel_requested_at IS NULL
             AND NOT EXISTS (
@@ -45,5 +40,23 @@ def change_deadline(db: Connection, seller_id: UUID, followup_id: UUID, days: in
             )
         RETURNING followup.id
         """,
-        (extend, days, seller_id, followup_id),
+        (days, seller_id, followup_id),
+    ).fetchone() is not None
+
+
+def cancel_queued_followup(db: Connection, seller_id: UUID, followup_id: UUID) -> bool:
+    return db.execute(
+        """
+        UPDATE followups AS followup
+        SET cancel_requested_at = statement_timestamp(),
+            state = CASE WHEN followup.state = 'processing' THEN followup.state ELSE 'cancelled' END
+        WHERE followup.seller_id = %s AND followup.id = %s AND followup.state IN ('pending', 'blocked', 'processing')
+            AND followup.cancel_requested_at IS NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM message_logs attempt WHERE attempt.followup_id = followup.id
+                    AND attempt.state IN ('uncertain', 'accepted')
+            )
+        RETURNING followup.id
+        """,
+        (seller_id, followup_id),
     ).fetchone() is not None

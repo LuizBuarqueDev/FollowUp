@@ -2,9 +2,9 @@ MAX_DEADLINE_DAYS = 3650
 
 COMMAND_HELP = (
     "Para alterar ou remover, responda ao cartão do contato.\n"
-    "• 30 — muda o prazo para 30 dias a partir de agora.\n"
-    "• rm — retira o acompanhamento da fila.\n"
-    "• ? — mostra esta ajuda.\n\n"
+    "• 30 (ou ALTERAR 30) — muda o prazo para 30 dias a partir de agora.\n"
+    "• rm (ou REMOVER) — retira o acompanhamento da fila.\n"
+    "• ? (ou AJUDA) — mostra esta ajuda.\n\n"
     "Você também pode usar a referência que aparece na fila. Exemplo 30 F123 ou rm F123."
 )
 COMMAND_REPLIES = {

@@ -96,6 +96,8 @@ No piloto de `FU-05`, um novo compartilhamento de um contato cujo envio anterior
 
 Na revisão de `FU-03`, `FU-05` e `FU-06`, o frontend passou a compartilhar o código de início e encerramento de sessão das duas áreas. Em uma base local com 50 mil agendamentos históricos, pendentes e reservados, os planos do PostgreSQL reduziram de 154 para 2 os blocos acessados na reserva sem itens vencidos, de 192 para 2 na busca sem reservas expiradas e de 1.377 para 626 na leitura de uma fila de 12 itens. Passaram o build e a checagem de tipos do frontend, os testes de sessão, a regressão de reagendamento e o teste de recuperação de reservas. As duas configurações do Compose e a sintaxe dos scripts de backup e inicialização também passaram.
 
+Em `FU-08`, o grupo ganhou atalhos para alterar o prazo, remover da fila e pedir ajuda. A lista de comandos acompanha as boas-vindas dos grupos novos. A fila mostra número e código do acompanhamento. A API e o PostgreSQL locais, com Evolution simulado no formato da versão fixada, confirmaram a migração de respostas antigas, citações de cartões, seleção por código, reentrega concorrente, isolamento de vendedor e grupo e cancelamento antes da chamada de envio. A validação dos comandos no WhatsApp real e as operações administrativas de `ADM-01` seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

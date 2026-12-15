@@ -131,10 +131,11 @@ def rate_limited_attempts(db, followup_id: UUID) -> int:
     ).fetchone()[0]
 
 
-def waiting_entries(db, seller_id: UUID, limit: int) -> list[tuple[str, str, Decimal, int]]:
+def waiting_entries(db, seller_id: UUID, limit: int) -> list[tuple[str, str, int, str, Decimal, int]]:
     return db.execute(
         """
-        SELECT c.name, f.state, extract(epoch FROM f.due_at - statement_timestamp()), count(*) OVER ()
+        SELECT c.name, c.phone_e164, f.reference, f.state,
+               extract(epoch FROM f.due_at - statement_timestamp()), count(*) OVER ()
         FROM followups f JOIN customers c ON c.id = f.customer_id AND c.seller_id = f.seller_id
         WHERE f.seller_id = %s AND f.state IN ('pending', 'processing', 'blocked')
             AND f.cancel_requested_at IS NULL
