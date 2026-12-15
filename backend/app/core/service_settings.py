@@ -2,6 +2,7 @@ import logging
 import os
 from secrets import token_hex
 
+from app.core import settings_repository
 from app.core.database import connect
 
 
@@ -23,12 +24,7 @@ def read_legacy_test_delay() -> int | None:
 
 def initialize_contact_settings() -> str:
     with connect() as db:
-        current = db.execute("SELECT webhook_token FROM contact_service_settings WHERE singleton").fetchone()
+        current = settings_repository.webhook_token(db)
         if current is not None:
-            return current[0]
-        db.execute(
-            "INSERT INTO contact_service_settings (webhook_token, test_followup_minutes) VALUES (%s, %s) "
-            "ON CONFLICT (singleton) DO NOTHING",
-            (token_hex(32), read_legacy_test_delay()),
-        )
-        return db.execute("SELECT webhook_token FROM contact_service_settings WHERE singleton").fetchone()[0]
+            return current
+        return settings_repository.initialize(db, token_hex(32), read_legacy_test_delay())
