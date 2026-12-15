@@ -9,6 +9,8 @@ export type Seller = {
   phone_e164: string | null;
   status: SellerStatus;
   created_at: string;
+  created_by_admin_id?: string | null;
+  created_by_admin_email?: string | null;
   connection_status: "idle" | "awaiting_scan" | "connected" | "disconnected" | "error";
 };
 

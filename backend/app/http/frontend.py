@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from redis.exceptions import RedisError
 
-from app.passwords import PasswordBusy
+from app.core.security import PasswordBusy
 
 logger = logging.getLogger(__name__)
 private_headers = {"Cache-Control": "no-store"}

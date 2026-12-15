@@ -110,6 +110,10 @@ def owner_phone(key: str) -> str | None:
     return f"+{match[1]}"
 
 
+def confirmed_owner(key: str, phone: str) -> bool:
+    return instance_state(key) == "open" and owner_phone(key) == phone
+
+
 def start_connection(key: str) -> str | None:
     result = request(f"/instance/connect/{quote(key, safe='')}")
     if not isinstance(result, dict) or result.get("error"):
