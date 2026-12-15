@@ -3,20 +3,12 @@ from threading import Event
 from uuid import UUID
 
 from app.core.database import connect
+from app.followups.waiting_list import waiting_list_text
 from app.whatsapp import evolution
 
 LOCK = (67745, 5)
 BATCH_SIZE = 10
 logger = logging.getLogger(__name__)
-FOLLOWUP_STATES = {
-    "pending": "pendente",
-    "blocked": "bloqueado",
-    "processing": "em andamento",
-    "sent": "enviado",
-    "uncertain": "em revisão",
-    "failed": "com falha",
-    "cancelled": "cancelado",
-}
 
 
 def send_receipt(db, event_id: UUID) -> None:
@@ -31,16 +23,13 @@ def send_receipt(db, event_id: UUID) -> None:
         seller = db.execute("SELECT status, phone_e164 FROM sellers WHERE id = %s FOR UPDATE", (seller_id,)).fetchone()
         receipt = db.execute(
             """
-            SELECT instance.provider_instance_key, group_link.provider_group_id, customer.name,
-                   followup.state, to_char(followup.due_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
-                   receipt.new_customer
+            SELECT instance.provider_instance_key, group_link.provider_group_id
             FROM contact_receipts AS receipt
             JOIN processed_events AS event ON event.id = receipt.event_id
             JOIN management_groups AS group_link ON group_link.id = event.group_id
             JOIN whatsapp_instances AS instance ON instance.id = event.instance_id
-            JOIN followups AS followup ON followup.id = receipt.followup_id
-            JOIN customers AS customer ON customer.id = followup.customer_id
             WHERE receipt.event_id = %s AND group_link.archived_at IS NULL AND group_link.provider_group_id IS NOT NULL
+                AND event.event_type = 'forwarded_contact'
             """,
             (event_id,),
         ).fetchone()
@@ -48,7 +37,7 @@ def send_receipt(db, event_id: UUID) -> None:
             db.execute("UPDATE contact_receipts SET state = 'skipped' WHERE event_id = %s", (event_id,))
             return
 
-        instance_key, group_jid, name, state, due_at, new = receipt
+        instance_key, group_jid = receipt
         try:
             connected = evolution.confirmed_owner(instance_key, seller[1])
         except evolution.EvolutionUnavailable:
@@ -63,15 +52,12 @@ def send_receipt(db, event_id: UUID) -> None:
             )
             return
 
-        if new:
-            text = f"Contato {name} cadastrado. Prazo inicial do acompanhamento em {due_at} (horário de Brasília)."
-        else:
-            text = f"Contato {name} já cadastrado. Acompanhamento {FOLLOWUP_STATES[state]}. Prazo original em {due_at} (horário de Brasília)."
+        text = waiting_list_text(db, seller_id)
         try:
             message_id = evolution.send_group_text(instance_key, group_jid, text)
         except evolution.EvolutionUnavailable:
             db.execute("UPDATE contact_receipts SET state = 'review' WHERE event_id = %s", (event_id,))
-            logger.warning("Confirmação de cadastro de contato em revisão.")
+            logger.warning("Mensagem da fila de espera em revisão.")
             return
         db.execute(
             "UPDATE contact_receipts SET state = 'accepted', provider_message_id = %s WHERE event_id = %s",
