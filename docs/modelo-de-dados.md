@@ -12,7 +12,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `connection_tokens` | Credenciais dos links anteriores, com `seller_id`, `token_hash` único, `expires_at` e `revoked_at`. QR Codes são temporários e ficam fora do histórico de negócio. |
 | `management_groups` | `id`, `seller_id`, `instance_id`, `provider_group_id` único quando confirmado, `welcome_message_id`, `state`, `next_attempt_at` e `archived_at`. Uma chave estrangeira composta exige que a instância pertença ao vendedor. Há um vínculo vigente por vendedor e por instância, identificado por `archived_at IS NULL`. Os campos `checked_connection_at` e `missing_connection_at` registram qual pareamento já foi tratado e em qual pareamento houve a primeira confirmação de ausência. Vínculos substituídos preservam o grupo e a mensagem de boas-vindas anteriores. |
 | `customers` | `id`, `seller_id`, `name`, `phone_e164`, `created_at`. Unicidade em `(seller_id, phone_e164)`. O estado atual de acompanhamento é consultado em `followups`. |
-| `customer_consents` | `seller_id`, `customer_id`, ação registrada (`granted`, `revoked`), `occurred_at`, origem, referência mínima de evidência e autor do registro. Sem autorização válida, o consentimento é pendente. |
+| `customer_consents` | Registro administrativo opcional com `seller_id`, `customer_id`, ação (`granted`, `revoked`), `occurred_at`, origem, referência mínima de evidência e autor. A revogação impede o envio do agendamento vigente. |
 | `followups` | `id`, `seller_id`, `customer_id`, `reference` única por vendedor, `due_at`, `state`, `next_attempt_at`, `cancel_requested_at`, identificação e expiração da reserva. Cada cliente pode ter vários acompanhamentos no histórico e no máximo um com estado diferente de `sent` e `cancelled`. |
 | `message_templates` | `id` da versão, `body`, data de criação e administrador responsável pela edição. A configuração global aponta para a versão vigente. |
 | `message_logs` | UUID da tentativa, `seller_id`, `instance_id`, `followup_id`, versão do modelo, estado, referência externa, motivo sanitizado e datas. A tentativa em revisão guarda o autor e a referência da evidência ao ser conciliada. As confirmações operacionais do grupo ficam em `contact_receipts`. |
@@ -34,7 +34,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | Estado | Significado |
 | --- | --- |
 | `pending` | Aguardando vencimento, reconexão, reativação do vendedor ou retentativa confirmadamente segura. |
-| `blocked` | O vencimento chegou e falta consentimento válido. Uma autorização válida permite reavaliar o item, desde que ele não tenha sido cancelado. |
+| `blocked` | Estado legado. O executor reserva esses itens pelos mesmos critérios de vencimento de `pending`. |
 | `processing` | Reservado por uma execução. Pode ter uma tentativa de envio registrada. |
 | `sent` | Provedor confirmou o aceite. Eventual comprovante de entrega fica no registro da mensagem. |
 | `uncertain` | Uma tentativa aberta precisa de conciliação antes de qualquer novo disparo. |

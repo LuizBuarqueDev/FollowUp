@@ -51,7 +51,8 @@ def claim_due() -> list[Claim]:
         rows = db.execute(
             """
             WITH due AS (
-                SELECT f.id FROM followups f WHERE f.state = 'pending' AND f.due_at <= statement_timestamp()
+                SELECT f.id FROM followups f WHERE f.state IN ('pending', 'blocked')
+                    AND f.due_at <= statement_timestamp()
                     AND f.next_attempt_at <= statement_timestamp()
                     AND NOT EXISTS (
                         SELECT 1 FROM message_logs attempt WHERE attempt.followup_id = f.id

@@ -89,14 +89,7 @@ python -m app.followup_timing --use-default
 
 O executor inicia junto com a API. Use um número de teste autorizado a receber o acompanhamento. No terminal privado do `backend`, confirme o prazo de teste com `python -m app.followup_timing --test-minutes 2` antes de compartilhar o cartão. O prazo vale para novos agendamentos, inclusive para um contato compartilhado novamente após um envio aceito.
 
-Após receber a confirmação no grupo, registre a autorização com o administrador cadastrado e a referência da evidência. Use a mesma combinação de vendedor e telefone para conferir o resultado.
-
-```sh
-python -m app.followup_admin --admin-email ADMIN_EMAIL consent granted --seller-id UUID_DO_VENDEDOR --phone +15550109001 --source teste --evidence REFERENCIA_DA_AUTORIZACAO
-python -m app.followup_admin --admin-email ADMIN_EMAIL status --seller-id UUID_DO_VENDEDOR --phone +15550109001
-```
-
-Se os dois minutos já passaram, o item autorizado fica elegível no próximo ciclo. O estado `sent` confirma que o Evolution aceitou a mensagem. Confira o recebimento no WhatsApp de teste. Para revogar a autorização, use `consent revoked` com a mesma identificação e a referência da revogação.
+Compartilhe o cartão no grupo de gerenciamento e confira a fila. Com o WhatsApp do vendedor conectado, a mensagem sai automaticamente após os dois minutos. Confira o recebimento no aparelho de teste. O acompanhamento é apagado da fila após o encerramento. Para cancelar enquanto ele aguarda o envio, responda ao cartão com `rm`.
 
 O executor de limpeza remove os dados dos contatos com acompanhamento encerrado. Depois de `rm`, um novo compartilhamento cadastra o contato novamente e exige autorização própria. O botão **Desvincular WhatsApp** elimina a instância e os registros do grupo e da fila, e conserva a conta no painel. **Excluir conta** no painel elimina também o cadastro do vendedor. A política de retenção das cópias de segurança é configurada separadamente da limpeza do banco ativo.
 

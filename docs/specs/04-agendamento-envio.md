@@ -11,13 +11,13 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 
 ## Envio
 
-- Na hora de disparar, verificar novamente vendedor habilitado, consentimento válido, estado do acompanhamento e sessão conectada. Usar a instância vinculada ao vendedor e o modelo configurado pelo administrador. O envio elegível é automático.
-- Manter pendente e reagendar a verificação quando a sessão estiver desconectada. Para falhas temporárias com rejeição confirmada, a política de retentativa deve estabelecer intervalo, limite e tratamento da falha definitiva. Agendamentos vencidos sem consentimento ficam bloqueados até existir autorização válida. Uma revogação cancela o trabalho ainda não enviado e impede novos disparos enquanto uma tentativa em curso aguarda resultado. A última verificação antes da chamada externa considera a revogação e os pedidos de cancelamento.
+- O cartão que o titular compartilha no grupo de gerenciamento agenda o envio automático. No vencimento, verificar o vendedor habilitado, o estado do acompanhamento e a sessão conectada. Usar a instância vinculada ao vendedor e o modelo configurado pelo administrador.
+- Manter pendente e reagendar a verificação quando a sessão estiver desconectada. Para falhas temporárias com rejeição confirmada, a política de retentativa deve estabelecer intervalo, limite e tratamento da falha definitiva. A última verificação antes da chamada externa continua respeitando revogações registradas e pedidos de cancelamento.
 - Gravar a intenção de envio com identificador próprio antes da chamada externa. Ao receber confirmação de aceite do provedor, registrar sua referência quando disponível e encerrar o agendamento como `sent`. Registrar a condição de entrega separadamente se o provedor oferecer confirmação específica.
 - Em timeout com aceite desconhecido, ou recuperação após queda com uma tentativa externa aberta, registrar `uncertain`. A operação deve reconciliar o resultado usando evidência do provedor ou tratar a pendência manualmente. A retentativa automática exige evidência de que a mensagem anterior não foi aceita.
-- Cada agendamento admite um envio aceito. Após o encerramento definitivo, o executor remove os dados de contato e acompanhamento. Um novo compartilhamento cria um agendamento com consentimento pendente. O executor verifica o consentimento vigente antes de cada envio.
+- Cada agendamento admite um envio aceito. Após o encerramento definitivo, o executor remove os dados de contato e acompanhamento. Um novo compartilhamento cria um agendamento com novo prazo.
 - Excluir da reserva qualquer acompanhamento com tentativa aceita, aberta ou em conciliação, inclusive quando o item reaparecer na fila.
-- Durante o piloto, registrar a autorização pelo comando privado `app.followup_admin`. Se o prazo de dois minutos já passou quando a autorização for concedida, o executor reavalia o item no ciclo seguinte. A configuração do prazo continua no PostgreSQL.
+- O executor também retoma os itens que ficaram no estado legado `blocked` no prazo já registrado.
 
 ## Mensagem padrão
 
@@ -35,6 +35,6 @@ O deploy ativa esta versão nas instalações que usam o padrão do sistema. Men
 | --- | --- |
 | AGE-01 | Criar agendamento com prazo curto em teste e confirmar que o executor do backend o processa no primeiro ciclo após o vencimento. Reiniciar antes do vencimento e confirmar que o mesmo item é retomado. |
 | AGE-02 | Disparar dois ciclos concorrentes para o mesmo item e confirmar uma única reserva válida. Expirar uma reserva sem tentativa aberta e verificar a retomada. |
-| ENV-01 | Realizar envio elegível pela conta vinculada e registrar o aceite do provedor. Repetir a consulta e observar um único envio. Confirmar o recebimento com uma conta de teste no piloto. |
-| ENV-02 | Testar envio vencido com sessão desconectada, vendedor desativado, consentimento pendente e consentimento revogado. Confirmar zero chamadas externas nesses cenários e retentativa apenas quando elegível. |
+| ENV-01 | Compartilhar um cartão válido e confirmar um único envio pela conta vinculada no vencimento, sem registro manual prévio. Repetir com um item legado `blocked`. Confirmar o recebimento com uma conta de teste no piloto. |
+| ENV-02 | Testar prazo ainda aberto e itens vencidos com sessão desconectada, vendedor desativado, cancelamento ou revogação. Confirmar zero chamadas de envio nesses cenários e retentativa apenas quando elegível. |
 | ENV-03 | Simular rejeição temporária confirmada, falha definitiva e timeout com aceite desconhecido. Conferir retentativa programada, registro da falha e reconciliação sem reenvio automático, respectivamente. Repetir o último cenário com queda entre a chamada e a gravação do resultado. |

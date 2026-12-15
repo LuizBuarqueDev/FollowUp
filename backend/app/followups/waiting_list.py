@@ -16,8 +16,6 @@ INACTIVE_FOLLOWUP_MESSAGES = {
 
 
 def remaining_label(seconds: Decimal, state: str) -> str:
-    if state == "blocked":
-        return "Aguardando autorização"
     if state == "processing":
         return "Envio em processamento"
     if seconds <= 0:
