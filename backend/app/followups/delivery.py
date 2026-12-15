@@ -10,8 +10,6 @@ MAX_ATTEMPTS = 3
 def ineligible_state(delivery: Delivery) -> str | None:
     if delivery.cancelled or delivery.consent == 'revoked':
         return 'cancelled'
-    if delivery.consent != 'granted':
-        return 'blocked'
     if delivery.seller_status != 'active' or not delivery.owner_phone or not delivery.instance_key:
         return 'pending'
     return None
