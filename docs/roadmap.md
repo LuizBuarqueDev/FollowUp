@@ -88,6 +88,8 @@ Em `FU-06` e `FU-07`, o FastAPI passou a reservar acompanhamentos vencidos, veri
 
 Em `FU-07`, o worker registra no Uvicorn o total reservado e os resultados de cada ciclo com trabalho. A validação local com a configuração de log do Uvicorn confirmou os contadores e a omissão dos dados dos acompanhamentos, inclusive em caso de erro.
 
+Em `FU-07`, a mensagem padrão passou a perguntar se o cliente ainda tem interesse em continuar a negociação. O teste local validou a migração em bancos novos e existentes, o envio dos três parágrafos ao Evolution simulado e a preservação dos modelos personalizados e do histórico. A publicação segue pendente.
+
 No piloto de `VAL-03` no Coolify, um contato de teste venceu após dois minutos e ficou bloqueado enquanto o consentimento estava pendente. Assim que o operador confirmou e registrou a autorização, o Evolution aceitou o envio em uma única tentativa, e o PostgreSQL registrou `sent` com a referência do provedor. A confirmação de entrega no aparelho e o cenário de 14 dias seguem pendentes.
 
 A resposta de `FU-05` no grupo passou a mostrar a fila do vendedor e o tempo restante, em uma mensagem por compartilhamento de cartões. Em `FU-07`, a reserva descarta acompanhamentos com tentativa aberta, aceita ou em revisão. PostgreSQL, FastAPI e Evolution simulado confirmaram a ordem da lista, o isolamento entre vendedores, a resposta única a reentregas concorrentes, a preservação do prazo original e a ausência de nova chamada após aceite ou timeout, inclusive quando o item foi recolocado na fila pela fixture. A publicação desta alteração e a validação da nova mensagem pelo WhatsApp real seguem pendentes.
@@ -95,6 +97,10 @@ A resposta de `FU-05` no grupo passou a mostrar a fila do vendedor e o tempo res
 No piloto de `FU-05`, um novo compartilhamento de um contato cujo envio anterior já havia sido aceito retornou a fila vazia. Agora, compartilhar depois do aceite cria outro agendamento, com histórico separado. O PostgreSQL com Evolution simulado confirmou a migração com um envio antigo, a fila após a gravação com o novo prazo, um único agendamento sob compartilhamentos concorrentes e o segundo envio após o novo vencimento. Um cartão recebido antes da conclusão do envio e um resultado em revisão conservaram o agendamento original. A migração foi confirmada no Coolify. A repetição do cenário no WhatsApp real segue pendente.
 
 Na revisão de `FU-03`, `FU-05` e `FU-06`, o frontend passou a compartilhar o código de início e encerramento de sessão das duas áreas. Em uma base local com 50 mil agendamentos históricos, pendentes e reservados, os planos do PostgreSQL reduziram de 154 para 2 os blocos acessados na reserva sem itens vencidos, de 192 para 2 na busca sem reservas expiradas e de 1.377 para 626 na leitura de uma fila de 12 itens. Passaram o build e a checagem de tipos do frontend, os testes de sessão, a regressão de reagendamento e o teste de recuperação de reservas. As duas configurações do Compose e a sintaxe dos scripts de backup e inicialização também passaram.
+
+Em `FU-08`, o grupo ganhou atalhos para alterar o prazo, remover da fila e pedir ajuda. A lista de comandos acompanha as boas-vindas dos grupos novos. A fila mostra número e código do acompanhamento. A API e o PostgreSQL locais, com Evolution simulado no formato da versão fixada, confirmaram a migração de respostas antigas, citações de cartões, seleção por código, reentrega concorrente, isolamento de vendedor e grupo e cancelamento antes da chamada de envio. A validação dos comandos no WhatsApp real e as operações administrativas de `ADM-01` seguem pendentes.
+
+O atalho `ls` de `FU-08` consulta a fila atual pelo grupo. A validação local confirmou os dois nomes do comando, a fila vazia, a ausência de alteração nos agendamentos, uma resposta por mensagem reentregue e o isolamento do grupo.
 
 ## Validações externas
 

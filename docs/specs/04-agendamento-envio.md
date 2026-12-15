@@ -19,13 +19,15 @@ Módulos 7 e 8 · Tarefas `FU-06` e `FU-07`
 - Excluir da reserva qualquer acompanhamento com tentativa aceita, aberta ou em conciliação, inclusive quando o item reaparecer na fila.
 - Durante o piloto, registrar a autorização pelo comando privado `app.followup_admin`. Se o prazo de dois minutos já passou quando a autorização for concedida, o executor reavalia o item no ciclo seguinte. A configuração do prazo continua no PostgreSQL.
 
-## Modelo inicial
+## Mensagem padrão
 
 > Olá, tudo bem?
 >
-> Estou passando para retomar nosso contato e saber se ainda tem interesse em conversarmos sobre o que havíamos tratado.
+> Gostaria de saber se ainda tem interesse em dar continuidade à nossa negociação.
 >
 > Fico à disposição!
+
+O deploy ativa esta versão nas instalações que usam o padrão do sistema. Mensagens configuradas por administradores permanecem vigentes. Cada tentativa mantém no histórico a versão usada no envio.
 
 ## Critérios de aceite
 

@@ -6,6 +6,7 @@ from uuid import UUID
 import psycopg
 
 from app.core.database import connect, try_worker_lock
+from app.followups.group_command_text import COMMAND_HELP
 from app.followups.timing import followup_delay_label, followup_delay_minutes
 from app.whatsapp import evolution, group_repository as repository
 from app.whatsapp.group_repository import GroupTarget
@@ -146,7 +147,8 @@ def advance(db, group_link_id: UUID, state: str) -> bool:
                 text = (
                     "Olá! Este grupo será usado para gerenciar seus acompanhamentos.\n\n"
                     "Para cadastrar um cliente, compartilhe ou encaminhe o cartão de contato dele para este grupo.\n\n"
-                    f"O prazo padrão de acompanhamento é de {delay}."
+                    f"O prazo padrão de acompanhamento é de {delay}.\n\n"
+                    f"{COMMAND_HELP}"
                 )
                 message_id = evolution.send_group_text(instance_key, group_id, text)
                 repository.record_welcome(db, group_link_id, message_id)
