@@ -104,6 +104,8 @@ O atalho `ls` de `FU-08` consulta a fila atual pelo grupo. A validação local c
 
 Em `FU-08`, um novo compartilhamento após a remoção por `rm` cria outro agendamento, com o prazo vigente e o cancelamento anterior preservado. O teste HTTP local com PostgreSQL e Evolution simulado confirmou a migração de um cancelamento anterior, um único novo prazo sob compartilhamentos concorrentes e a preservação do cancelamento por revogação do consentimento. A publicação segue pendente.
 
+Em `FU-09`, o Evolution passou a filtrar mensagens antes de publicar o webhook. A imagem consulta somente o ID da instância e compara o grupo localmente. O Compose local, com a imagem modificada e o FastAPI, confirmou o isolamento entre dois vendedores, a troca de grupo, a interrupção em caso de falha e o bloqueio da rota de escopo por Nginx. O PostgreSQL local confirmou o novo consentimento após recadastro, a exclusão de contatos encerrados e a desvinculação sem apagar a conta do vendedor. No servidor, a limpeza eliminou os contatos encerrados, os vínculos antigos substituídos e os cinco cadastros residuais já excluídos no painel. O banco ativo do Evolution estava sem mensagens, atualizações, contatos e conversas armazenados. A publicação do filtro na origem e a validação com WhatsApp real seguem pendentes.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

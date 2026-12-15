@@ -67,7 +67,7 @@ O banco novo do Compose local começa com um prazo de dois minutos para novos ag
 
 O backend cria o segredo do webhook na primeira inicialização e o reutiliza do PostgreSQL. Ao mudar de servidor, mova o banco e os dados do Evolution para preservar os vendedores e seus vínculos. O backend configura o endereço interno e a autenticação do webhook sozinho. Para usar eventos fictícios sem parear o WhatsApp, faça a chamada privada autenticada dentro do ambiente de teste. [Contrato do webhook](../docs/contratos.md#webhook-do-evolution).
 
-A revisão fixada do Evolution escreve mensagens no console antes de emitir o webhook. O Compose usa `logging.driver: none` no Evolution para impedir que o Docker armazene essa saída. Confirme o driver após recriar o container. A verificação de saúde do Evolution continua disponível no Coolify. [Código do Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts#L1359-L1366), [drivers de logs do Docker](https://docs.docker.com/engine/logging/configure/#supported-logging-drivers).
+A imagem do Evolution é construída pelo Compose a partir da versão fixada. Antes de interpretar a mensagem, ela pergunta à API privada qual é o grupo vigente para a instância. O Evolution compara o ID da mensagem localmente. A imagem mantém o webhook global, a gravação de conversas e de mensagens e os logs em disco desativados. O endpoint de escopo permanece na rede privada. [Ponto de entrada de mensagens no Evolution](https://github.com/evolution-foundation/evolution-api/blob/182c255ae351ff31043d7d6b872799b809338c42/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts#L1005-L1028).
 
 Com o serviço saudável, a API configura automaticamente a assinatura privada dos vendedores ativos com WhatsApp conectado, titular confirmado e grupo vinculado. Isso vale também para vendedores cadastrados depois do deploy. O executor reaplica a credencial após um novo pareamento e tenta novamente após falhas temporárias.
 
@@ -97,6 +97,8 @@ python -m app.followup_admin --admin-email ADMIN_EMAIL status --seller-id UUID_D
 ```
 
 Se os dois minutos já passaram, o item autorizado fica elegível no próximo ciclo. O estado `sent` confirma que o Evolution aceitou a mensagem. Confira o recebimento no WhatsApp de teste. Para revogar a autorização, use `consent revoked` com a mesma identificação e a referência da revogação.
+
+O executor de limpeza remove os dados dos contatos com acompanhamento encerrado. Depois de `rm`, um novo compartilhamento cadastra o contato novamente e exige autorização própria. O botão **Desvincular WhatsApp** elimina a instância e os registros do grupo e da fila, e conserva a conta no painel. **Excluir conta** no painel elimina também o cadastro do vendedor. A política de retenção das cópias de segurança é configurada separadamente da limpeza do banco ativo.
 
 Para trocar o texto, use `template --file CAMINHO_DO_TEXTO_UTF8` no mesmo comando privado. Cada edição cria uma versão. Se uma tentativa ficar em `uncertain`, consulte sua referência com `status` e use `reconcile accepted` ou `reconcile not-accepted` com `--attempt-id` e `--evidence` após confirmar o resultado no provedor.
 

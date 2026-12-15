@@ -96,8 +96,8 @@ def create_instance(key: str) -> None:
 
 
 def instance_exists(key: str) -> bool:
-    result = request(f"/instance/fetchInstances?{urlencode({'instanceName': key})}")
-    if result == []:
+    result = request(f"/instance/fetchInstances?{urlencode({'instanceName': key})}", missing_allowed=True)
+    if result is None or result == []:
         return False
     if not isinstance(result, list) or len(result) != 1 or not isinstance(result[0], dict) or result[0].get("name") != key:
         raise EvolutionUnavailable("Unexpected Evolution instance list")

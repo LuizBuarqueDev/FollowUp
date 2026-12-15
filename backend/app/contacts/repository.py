@@ -16,6 +16,21 @@ class ReceiptTarget(NamedTuple):
     command_result: str | None
 
 
+def current_group_for_instance(db: Connection, instance_key: str) -> str | None:
+    group = db.execute(
+        """
+        SELECT group_link.provider_group_id FROM management_groups AS group_link
+        JOIN whatsapp_instances AS instance ON instance.id = group_link.instance_id
+        JOIN sellers AS seller ON seller.id = instance.seller_id
+        WHERE instance.provider_instance_key = %s AND group_link.provider_group_id IS NOT NULL
+            AND group_link.archived_at IS NULL AND seller.status = 'active' AND seller.phone_e164 IS NOT NULL
+            AND instance.connection_status = 'connected' AND NOT instance.contact_webhook_paused
+        """,
+        (instance_key,),
+    ).fetchone()
+    return group[0] if group else None
+
+
 def lock_authorized_group(db: Connection, event: GroupMessage) -> tuple[UUID, UUID, UUID] | None:
     owner = db.execute(
         """

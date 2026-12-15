@@ -24,7 +24,8 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 ## Integridade
 
 - Usar chaves estrangeiras e, nas relações que incluem `seller_id`, garantir correspondência com o titular do registro pai. Uma inserção cruzada de cliente, instância, grupo ou acompanhamento deve falhar mesmo com identificadores válidos.
-- Preservar o histórico ao desativar ou arquivar vendedores e ao remover acompanhamentos. Manter registrado qual modelo e instância foram usados em cada envio confirmado, ainda que a configuração mude depois.
+- Manter os dados operacionais enquanto o trabalho pode ser retomado ou exige conciliação. Após encerramento definitivo, apagar contato, consentimento, agendamento e tentativas. Desvincular o WhatsApp elimina a instância, os vínculos de grupo e a fila do vendedor. A exclusão administrativa elimina também a conta. Vínculos de grupos substituídos são apagados depois que o substituto estiver concluído.
+- Após apagar um acompanhamento, manter temporariamente os identificadores técnicos da mensagem e da resposta para deduplicação. Remover esses sinais após sete dias quando a resposta estiver concluída e o acompanhamento já estiver desvinculado.
 - Desativar a conta administrativa quando houver vendedores associados a ela como autor. A chave estrangeira impede a exclusão do autor para preservar o vínculo de criação.
 - Indexar os campos de estado e datas usados para buscar trabalho vencido. Reservar itens e registrar mudanças de estado de forma atômica, inclusive quando dois ciclos estiverem ativos.
 
@@ -38,6 +39,6 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `sent` | Provedor confirmou o aceite. Eventual comprovante de entrega fica no registro da mensagem. |
 | `uncertain` | Uma tentativa aberta precisa de conciliação antes de qualquer novo disparo. |
 | `failed` | Falha definitiva ou limite de retentativas aplicável atingido. |
-| `cancelled` | Trabalho futuro encerrado, com histórico preservado. |
+| `cancelled` | Trabalho futuro encerrado e elegível para limpeza. |
 
-Em uma recuperação, `processing` com reserva expirada e sem tentativa aberta volta para `pending`. Se houver cancelamento solicitado, o destino nesse caso é `cancelled`. Com tentativa aberta, vai para `uncertain` e preserva o pedido de cancelamento. Uma resolução de `uncertain` só libera um novo disparo após evidência de que o provedor não aceitou a tentativa anterior e nova verificação da elegibilidade. Se o provedor rejeitou a tentativa e existe pedido de cancelamento, encerrar como `cancelled`. Se houve aceite, registrar `sent` e preservar a informação de eventual cancelamento ou revogação concomitante no histórico.
+Em uma recuperação, `processing` com reserva expirada e sem tentativa aberta volta para `pending`. Se houver cancelamento solicitado, o destino nesse caso é `cancelled`. Com tentativa aberta, vai para `uncertain` e preserva o pedido de cancelamento. Uma resolução de `uncertain` só libera um novo disparo após evidência de que o provedor não aceitou a tentativa anterior e nova verificação da elegibilidade. Se o provedor rejeitou a tentativa e existe pedido de cancelamento, encerrar como `cancelled`. Se houve aceite, registrar `sent`. A limpeza processa os estados definitivos `sent`, `failed` e `cancelled`.
