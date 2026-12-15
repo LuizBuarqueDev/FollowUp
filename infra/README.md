@@ -63,7 +63,7 @@ O comando diferencia uma falha ao confirmar o titular de uma falha ao consultar 
 
 ## Testar o cadastro de contatos
 
-O banco novo do Compose local começa com dois minutos entre o cadastro e o vencimento de um novo acompanhamento. Em outros ambientes, o prazo padrão começa em 14 dias. Se o ambiente já tinha `FOLLOWUP_TEST_FOLLOWUP_MINUTES`, o backend importa esse valor na primeira inicialização do registro e passa a ler o PostgreSQL. O teste de `FU-05` verifica o vencimento gravado e a confirmação no grupo. O envio ao cliente pertence a `FU-07`.
+O banco novo do Compose local começa com um prazo de dois minutos para novos agendamentos. Em outros ambientes, o prazo padrão começa em 14 dias. Se o ambiente já tinha `FOLLOWUP_TEST_FOLLOWUP_MINUTES`, o backend importa esse valor na primeira inicialização do registro e passa a ler o PostgreSQL. O teste de `FU-05` verifica o vencimento gravado e a fila atualizada no grupo. O envio ao cliente pertence a `FU-07`.
 
 O backend cria o segredo do webhook na primeira inicialização e o reutiliza do PostgreSQL. Ao mudar de servidor, mova o banco e os dados do Evolution para preservar os vendedores e seus vínculos. O backend configura o endereço interno e a autenticação do webhook sozinho. Para usar eventos fictícios sem parear o WhatsApp, faça a chamada privada autenticada dentro do ambiente de teste. [Contrato do webhook](../docs/contratos.md#webhook-do-evolution).
 

@@ -1,6 +1,6 @@
 export const sellerFilters = ["operational", "active", "disabled", "archived"] as const;
 export type SellerFilter = (typeof sellerFilters)[number];
-export type SellerStatus = Exclude<SellerFilter, "operational">;
+type SellerStatus = Exclude<SellerFilter, "operational">;
 
 export type Seller = {
   id: string;

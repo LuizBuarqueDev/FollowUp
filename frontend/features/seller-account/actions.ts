@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { AccountApiError, accountRequest } from "../../lib/server/account-api";
+import { AccountApiError } from "../../lib/server/account-api";
 import { sellerSession } from "../../lib/server/account-session";
 
 type SellerActionState = { message?: string };
@@ -15,10 +15,7 @@ export async function loginSellerAction(_state: SellerActionState, form: FormDat
   }
 
   try {
-    const session = await accountRequest<{ session_token: string; max_age: number }>("seller", "session", {
-      method: "POST", body: { name: name.trim(), password },
-    });
-    await sellerSession.set(session.session_token, session.max_age);
+    await sellerSession.start(name.trim(), password);
   } catch (error) {
     if (error instanceof AccountApiError) {
       if (error.status === 401 || error.status === 422) return { message: "Nome ou senha inválidos." };
@@ -31,14 +28,10 @@ export async function loginSellerAction(_state: SellerActionState, form: FormDat
 }
 
 export async function logoutSellerAction(_state: SellerActionState, _form: FormData): Promise<SellerActionState> {
-  const token = await sellerSession.read();
-  if (token) {
-    try {
-      await accountRequest<void>("seller", "session", { method: "DELETE", token });
-    } catch (error) {
-      if (!(error instanceof AccountApiError && error.status === 401)) return { message: unavailable };
-    }
+  try {
+    await sellerSession.end();
+  } catch {
+    return { message: unavailable };
   }
-  await sellerSession.clear();
   redirect("/seller/login");
 }

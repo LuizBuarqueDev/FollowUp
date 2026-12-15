@@ -16,10 +16,7 @@ export async function loginAction(_state: ActionState, form: FormData): Promise<
     return { message: "Informe seu e-mail e sua senha." };
   }
   try {
-    const session = await accountRequest<{ session_token: string; max_age: number }>("admin", "session", {
-      method: "POST", body: { email: email.trim(), password },
-    });
-    await adminSession.set(session.session_token, session.max_age);
+    await adminSession.start(email.trim(), password);
   } catch (error) {
     if (error instanceof AccountApiError) {
       if (error.status === 401 || error.status === 422) return { message: "E-mail ou senha inválidos." };
@@ -31,15 +28,11 @@ export async function loginAction(_state: ActionState, form: FormData): Promise<
 }
 
 export async function logoutAction(_state: ActionState, _form: FormData): Promise<ActionState> {
-  const token = await adminSession.read();
-  if (token) {
-    try {
-      await accountRequest<void>("admin", "session", { method: "DELETE", token });
-    } catch (error) {
-      if (!(error instanceof AccountApiError && error.status === 401)) return { message: unavailable };
-    }
+  try {
+    await adminSession.end();
+  } catch {
+    return { message: unavailable };
   }
-  await adminSession.clear();
   redirect("/admin/login");
 }
 

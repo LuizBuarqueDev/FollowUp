@@ -57,6 +57,7 @@ def register_contact(db: Connection, seller_id: UUID, contact: Contact, delay_mi
         (seller_id, contact.name, contact.phone),
     ).fetchone()
     if customer is None:
+        # The transaction starts before the seller lock, so a share during an in-flight send stays on that schedule.
         current = db.execute(
             """
             SELECT customer.id, followup.id,

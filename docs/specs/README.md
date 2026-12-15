@@ -1,6 +1,6 @@
 # Especificações do MVP
 
-O vendedor conecta um número próprio, recebe um grupo de gerenciamento e encaminha voluntariamente os contatos que deseja acompanhar. O sistema registra o cliente, agenda o acompanhamento e, quando elegível, envia uma mensagem pelo número vinculado. O vendedor gerencia os acompanhamentos pelo grupo e a página web é dedicada à conexão.
+O vendedor conecta um número próprio, recebe um grupo de gerenciamento e encaminha voluntariamente os contatos que deseja acompanhar. O sistema registra o cliente, agenda o acompanhamento e, quando elegível, envia uma mensagem pelo número vinculado. O vendedor gerencia os acompanhamentos pelo grupo. Na web, ele acessa a conexão por QR Code, e o administrador gerencia as contas dos vendedores.
 
 | Módulo do briefing | Especificação |
 | --- | --- |

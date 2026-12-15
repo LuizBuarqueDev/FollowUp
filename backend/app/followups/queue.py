@@ -31,7 +31,7 @@ def recover_expired(db) -> None:
     db.execute(
         """
         WITH expired AS (
-            SELECT id FROM followups WHERE state = 'processing' AND reservation_expires_at <= clock_timestamp()
+            SELECT id FROM followups WHERE state = 'processing' AND reservation_expires_at <= statement_timestamp()
             LIMIT 100 FOR UPDATE SKIP LOCKED
         ), expired_attempts AS (
             UPDATE message_logs SET state = 'uncertain', reason = 'interrupted_attempt', completed_at = clock_timestamp()
@@ -51,8 +51,8 @@ def claim_due() -> list[Claim]:
         rows = db.execute(
             """
             WITH due AS (
-                SELECT f.id FROM followups f WHERE f.state = 'pending' AND f.due_at <= clock_timestamp()
-                    AND f.next_attempt_at <= clock_timestamp()
+                SELECT f.id FROM followups f WHERE f.state = 'pending' AND f.due_at <= statement_timestamp()
+                    AND f.next_attempt_at <= statement_timestamp()
                     AND NOT EXISTS (
                         SELECT 1 FROM message_logs attempt WHERE attempt.followup_id = f.id
                             AND attempt.state IN ('sending', 'accepted', 'uncertain')
