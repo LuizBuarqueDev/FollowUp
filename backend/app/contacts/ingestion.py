@@ -47,7 +47,7 @@ def apply_group_command(
 
     _, seller_id, _ = scope
     followup_id = None
-    if command.kind in ("help", "usage"):
+    if command.kind in ("help", "list", "usage"):
         result = command.kind
     else:
         if command.reference is not None:

@@ -100,6 +100,8 @@ Na revisão de `FU-03`, `FU-05` e `FU-06`, o frontend passou a compartilhar o c�
 
 Em `FU-08`, o grupo ganhou atalhos para alterar o prazo, remover da fila e pedir ajuda. A lista de comandos acompanha as boas-vindas dos grupos novos. A fila mostra número e código do acompanhamento. A API e o PostgreSQL locais, com Evolution simulado no formato da versão fixada, confirmaram a migração de respostas antigas, citações de cartões, seleção por código, reentrega concorrente, isolamento de vendedor e grupo e cancelamento antes da chamada de envio. A validação dos comandos no WhatsApp real e as operações administrativas de `ADM-01` seguem pendentes.
 
+O atalho `ls` de `FU-08` consulta a fila atual pelo grupo. A validação local confirmou os dois nomes do comando, a fila vazia, a ausência de alteração nos agendamentos, uma resposta por mensagem reentregue e o isolamento do grupo.
+
 ## Validações externas
 
 | ID | Quando | Evidência de conclusão |

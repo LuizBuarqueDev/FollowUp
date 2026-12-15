@@ -19,7 +19,7 @@ O esquema abaixo descreve as entidades e as restrições que as migrações deve
 | `global_settings` | Registro único com `default_followup_days` inicial de `14` e `followup_template_id` apontando para a versão vigente. |
 | `contact_service_settings` | Registro único com o segredo do webhook privado, gerado pelo backend, e o prazo opcional de teste em minutos. O segredo fica nas cópias protegidas do banco. As respostas administrativas e os logs ficam sem seu valor. |
 | `processed_events` | `instance_id`, `event_type`, `dedupe_key`, `processed_at` e resultado mínimo. Unicidade em `(instance_id, event_type, dedupe_key)`. Para cartões no grupo, o evento da mensagem inteira deduplica os cadastros e a resposta com a fila. O tipo `shared_contact_item` identifica confirmações do fluxo anterior. |
-| `contact_receipts` | Resposta no grupo, com `event_id` único, `seller_id`, acompanhamento do primeiro cartão válido ou selecionado por comando, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. Respostas de comando guardam o código `command_result`. Ajuda e respostas sem alvo dispensam `followup_id`. As chaves estrangeiras exigem que o evento e eventual acompanhamento pertençam ao mesmo vendedor. |
+| `contact_receipts` | Resposta no grupo, com `event_id` único, `seller_id`, acompanhamento do primeiro cartão válido ou selecionado por comando, indicação de cadastro novo, estado, próxima tentativa e identificador de mensagem aceito pelo Evolution. Respostas de comando guardam o código `command_result`. Ajuda, listagem e respostas sem alvo dispensam `followup_id`. As chaves estrangeiras exigem que o evento e eventual acompanhamento pertençam ao mesmo vendedor. |
 
 ## Integridade
 

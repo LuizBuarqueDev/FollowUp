@@ -12,7 +12,7 @@ DEADLINE_ARGS = re.compile(rf"([0-9]{{1,10}})(?:\s+dias?)?(?:\s+{REFERENCE})?", 
 
 
 class GroupCommand(NamedTuple):
-    kind: Literal["help", "deadline", "remove", "usage"]
+    kind: Literal["help", "list", "deadline", "remove", "usage"]
     days: int | None = None
     reference: int | None = None
     quoted_message_id: str | None = None
@@ -29,6 +29,8 @@ def group_command(event: GroupMessage) -> GroupCommand | None:
     keyword = words[0].removeprefix("/").casefold()
     if keyword in ("?", "ajuda"):
         return GroupCommand("help" if len(words) == 1 else "usage")
+    if keyword in ("ls", "listar"):
+        return GroupCommand("list" if len(words) == 1 else "usage")
 
     arguments = words[1].strip() if len(words) > 1 else ""
     if keyword in ("rm", "remover"):
