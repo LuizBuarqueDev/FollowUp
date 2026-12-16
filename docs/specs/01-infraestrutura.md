@@ -21,3 +21,7 @@ Módulo 1 · Tarefa `FU-01`
 | INF-04 | Registrar limites aplicados e CPU, RAM e disco observados na VM com Coolify em repouso e sob carga representativa. |
 
 O [roteiro](../roadmap.md) prevê uma medição inicial e outra com o fluxo completo na VM. A validação no Core 2 Duo se aplica se esse equipamento também for usado para hospedar o FollowUp.
+
+## Perfil gratuito no Render
+
+O [Blueprint](../../render.yaml) provisiona um serviço web com Nginx, FastAPI e Evolution, uma instância PostgreSQL gerenciada para os dois bancos e um Key Value para cache. A aceitação desse perfil inclui iniciar a imagem no limite de 512 MB e 0,1 CPU, validar o ingresso e a separação das rotas internas, restaurar a fila e as configurações e conferir pareamento e envio após a retomada do serviço. O [procedimento de implantação](../../infra/render/README.md) registra a expiração do banco gratuito e o efeito da suspensão por inatividade.

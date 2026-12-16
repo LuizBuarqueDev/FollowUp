@@ -1,6 +1,7 @@
-const callback = "http://backend:8000/internal/v1/webhooks/evolution";
+const callback = process.env.FOLLOWUP_EVOLUTION_WEBHOOK_URL ?? "http://backend:8000/internal/v1/webhooks/evolution";
 const tokenHeader = "X-FollowUp-Webhook-Token";
 const groupJid = /^[0-9]+(?:-[0-9]+)?@g\.us$/;
+const scopeTimeout = Number(process.env.FOLLOWUP_EVOLUTION_SCOPE_TIMEOUT_MS ?? 2000);
 
 async function allowsGroupUpsert(prisma, instanceId, instance, key) {
   if (key?.fromMe !== true || typeof key.remoteJid !== "string" || !groupJid.test(key.remoteJid)) {
@@ -22,7 +23,7 @@ async function allowsGroupUpsert(prisma, instanceId, instance, key) {
       headers: { "Content-Type": "application/json", [tokenHeader]: token },
       body: JSON.stringify({ instance }),
       redirect: "error",
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(scopeTimeout),
     });
     if (result.status !== 200) {
       if (result.body) await result.body.cancel();

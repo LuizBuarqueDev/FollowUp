@@ -2,6 +2,8 @@
 
 O [Compose de implantação](compose.yaml) sobe FastAPI, PostgreSQL, Evolution API, Redis e Nginx. O FastAPI e o Evolution têm bancos e usuários separados. O Redis sustenta o cache do Evolution em rede dedicada, e a página do vendedor fica na Vercel. A API usa um hostname DuckDNS que chega ao Coolify pela VPS Oracle e pelo WireGuard. A [especificação de infraestrutura](../docs/specs/01-infraestrutura.md) reúne os critérios de aceite.
 
+O [perfil Render gratuito](render/README.md) usa um Blueprint com FastAPI, Evolution e Nginx em um serviço web e PostgreSQL e Key Value gerenciados.
+
 ## Executar localmente
 
 No diretório `infra`, copie `.env.example` para `.env`. Preencha as três senhas de banco e `EVOLUTION_API_KEY` com valores independentes. `openssl rand -hex 32` gera um valor compatível com cada campo.

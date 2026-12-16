@@ -6,9 +6,8 @@ from uuid import UUID
 import psycopg
 
 from app.contacts import subscription_repository
-from app.contacts.evolution_subscription import apply_provider_subscription
+from app.contacts.evolution_subscription import apply_provider_subscription, subscription_hash
 from app.core.database import connect, try_worker_lock
-from app.core.security import token_hash
 from app.core.service_settings import initialize_contact_settings
 from app.whatsapp import evolution
 
@@ -44,7 +43,7 @@ def apply_subscription(db, seller_id: UUID, token: str | None, *, automatic: boo
 
     apply_provider_subscription(instance, token)
     subscription_repository.mark_configured(
-        db, seller_id, token_hash(token) if token else None, paused=not automatic and token is None,
+        db, seller_id, subscription_hash(token) if token else None, paused=not automatic and token is None,
     )
 
 
@@ -61,7 +60,7 @@ def run(stop: Event, token: str) -> None:
         db.autocommit = True
         if not try_worker_lock(db, WORKER_LOCK):
             return
-        sellers = subscription_repository.due_subscriptions(db, token_hash(token), BATCH_SIZE)
+        sellers = subscription_repository.due_subscriptions(db, subscription_hash(token), BATCH_SIZE)
         for seller_id in sellers:
             if stop.is_set():
                 return

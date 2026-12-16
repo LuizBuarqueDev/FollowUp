@@ -1,11 +1,21 @@
+import os
 from urllib.parse import quote
 
+from app.core.security import token_hash
 from app.whatsapp import evolution
 
 
-CALLBACK_URL = "http://backend:8000/internal/v1/webhooks/evolution"
+COMPOSE_CALLBACK = "http://backend:8000/internal/v1/webhooks/evolution"
+RENDER_CALLBACK = "http://127.0.0.1:8000/internal/v1/webhooks/evolution"
+CALLBACK_URL = os.getenv("FOLLOWUP_EVOLUTION_WEBHOOK_URL", COMPOSE_CALLBACK)
 CALLBACK_HEADER = "X-FollowUp-Webhook-Token"
 CONTACT_EVENTS = ["MESSAGES_UPSERT"]
+
+
+def subscription_hash(token: str) -> bytes:
+    if CALLBACK_URL == COMPOSE_CALLBACK:
+        return token_hash(token)
+    return token_hash(f"{CALLBACK_URL}\n{token}")
 
 
 def apply_provider_subscription(instance: str, token: str | None) -> None:
@@ -14,7 +24,7 @@ def apply_provider_subscription(instance: str, token: str | None) -> None:
     find_path = f"/webhook/find/{instance_path}"
     current = evolution.request(find_path, missing_allowed=True)
     if current is not None:
-        if not isinstance(current, dict) or current.get("url") != CALLBACK_URL:
+        if not isinstance(current, dict) or current.get("url") not in (CALLBACK_URL, COMPOSE_CALLBACK, RENDER_CALLBACK):
             raise RuntimeError("A instância tem outra configuração de webhook. Confira no Evolution.")
     elif not enabled:
         return

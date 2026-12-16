@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/requirements.txt
+!backend/app/
+!backend/app/**
+!backend/migrations/
+!backend/migrations/*.sql
+!infra/
+!infra/evolution/
+!infra/evolution/*.cjs
+!infra/render/
+!infra/render/run.py
+!infra/render/nginx.conf
+**/__pycache__
