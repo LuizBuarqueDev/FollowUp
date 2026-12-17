@@ -6,11 +6,32 @@ APP_WORK_CHANNEL = "followup_management_groups"
 
 
 def connect() -> psycopg.Connection:
-    return psycopg.connect(
-        os.getenv("FOLLOWUP_DATABASE_URL", ""),
-        connect_timeout=3,
-        options="-c statement_timeout=12000 -c lock_timeout=10000",
-    )
+    return _connect(connect_timeout=3, statement_timeout=12000, lock_timeout=10000)
+
+
+def _connect(
+    *, connect_timeout: int, statement_timeout: int, lock_timeout: int | None = None,
+) -> psycopg.Connection:
+    settings = [f"statement_timeout={statement_timeout}"]
+    if lock_timeout is not None:
+        settings.append(f"lock_timeout={lock_timeout}")
+
+    url = os.getenv("FOLLOWUP_DATABASE_URL")
+    if not url:
+        return psycopg.connect(
+            connect_timeout=connect_timeout,
+            options=" ".join(f"-c {setting}" for setting in settings),
+        )
+
+    db = psycopg.connect(url, connect_timeout=connect_timeout, gssencmode="disable", autocommit=True)
+    try:
+        # A session pooler may discard timeouts sent in the startup packet.
+        db.execute("; ".join(f"SET {setting}" for setting in settings))
+        db.autocommit = False
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 
 def notify_work(db: psycopg.Connection) -> None:
@@ -22,7 +43,5 @@ def try_worker_lock(db: psycopg.Connection, lock: tuple[int, int]) -> bool:
 
 
 def check_available() -> None:
-    with psycopg.connect(
-        os.getenv("FOLLOWUP_DATABASE_URL", ""), connect_timeout=2, options="-c statement_timeout=2000",
-    ) as db:
+    with _connect(connect_timeout=2, statement_timeout=2000) as db:
         db.execute("SELECT 1")

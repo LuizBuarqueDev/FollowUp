@@ -11,9 +11,7 @@ services:
       - key: PORT
         value: "10000"
       - key: FOLLOWUP_DATABASE_URL
-        fromDatabase:
-          name: followup-postgres
-          property: connectionString
+        sync: false
       - key: RENDER_KEY_VALUE_URL
         fromService:
           type: keyvalue
@@ -30,12 +28,4 @@ services:
     region: ohio
     plan: free
     maxmemoryPolicy: allkeys-lru
-    ipAllowList: []
-
-databases:
-  - name: followup-postgres
-    databaseName: followup
-    region: ohio
-    plan: free
-    postgresMajorVersion: "17"
     ipAllowList: []

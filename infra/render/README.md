@@ -1,6 +1,6 @@
 # FollowUp no Render gratuito
 
-O [Blueprint](../../render.yaml) cria três recursos gratuitos em Ohio. O serviço web executa Nginx, FastAPI e Evolution na mesma instância. O PostgreSQL e o Key Value são gerenciados e ficam na rede privada. A Vercel serve o frontend.
+O [Blueprint](../../render.yaml) cria um serviço web e um Key Value gratuitos em Ohio. O serviço web executa Nginx, FastAPI e Evolution na mesma instância. Um projeto Supabase Free fornece o PostgreSQL. A Vercel serve o frontend.
 
 ```mermaid
 flowchart LR
@@ -11,47 +11,67 @@ flowchart LR
             API --> Evolution[Evolution]
             Evolution -->|Webhook local| API
         end
-        API --> PG[(PostgreSQL)]
-        Evolution --> PG
         API --> Cache[(Key Value)]
         Evolution --> Cache
     end
+    API -->|PostgreSQL com TLS| PG[(Supabase)]
+    Evolution -->|PostgreSQL com TLS| PG
     Evolution <-->|Sessão WhatsApp| WhatsApp
 ```
 
-O Nginx recebe tráfego público na porta `10000` e expõe as rotas de saúde, conexão e painel. O FastAPI e o Evolution escutam no loopback. O webhook e o filtro de mensagens ficam dentro do container. O Evolution usa sua rotina de sessão em PostgreSQL. O perfil gratuito usa uma instância PostgreSQL com os bancos lógicos `followup` e `evolution` e a credencial gerada pelo Render. A inicialização cria o segundo banco se necessário. O Key Value guarda cache temporário, com bases lógicas distintas para o FastAPI e o Evolution. [Rede privada do Render](https://render.com/docs/private-network) · [Vários bancos na mesma instância](https://render.com/docs/postgresql-creating-connecting#adding-multiple-databases-to-a-single-instance)
+O Nginx recebe tráfego público na porta `10000` e expõe as rotas de saúde, conexão e painel. O FastAPI e o Evolution escutam no loopback. O Key Value do Render guarda o cache temporário. Para iniciar com um projeto Supabase, o FastAPI usa o esquema `public` e o Evolution usa `evolution_api`, ambos no banco `postgres`. Os dois serviços compartilham a credencial do projeto nesse perfil. [Rede privada do Render](https://render.com/docs/private-network)
+
+## Preparar o Supabase
+
+1. Abra o projeto, acesse **Integrations → Data API** e desligue **Enable Data API**. O frontend usa o FastAPI e os processos do backend acessam o banco pela conexão PostgreSQL. [Configuração da Data API](https://supabase.com/docs/guides/api/securing-your-api#disable-the-data-api)
+2. No botão **Connect**, escolha **Session pooler**. Copie a URI na porta `5432`, com host terminado em `.pooler.supabase.com`. Substitua `[YOUR-PASSWORD]` pela senha **do banco**. Se ela tiver caracteres reservados em URLs, codifique-os na senha da URI. Acrescente `?sslmode=require` ou use `&sslmode=require` quando a URI já tiver parâmetros. [Conexão do Render com Supabase](https://render.com/articles/how-to-connect-a-render-service-to-supabase-postgres)
+
+O pooler em modo sessão mantém a conexão para `LISTEN` e para os bloqueios do PostgreSQL. O FastAPI configura seus timeouts na sessão aberta. [Modo sessão no Supabase](https://supabase.com/kb/troubleshooting/supavisor-and-connection-terminology-explained-9pr_ZO)
 
 ## Implantar
 
-1. No Render, abra **New → Blueprint** e selecione o repositório e a branch que contém o `render.yaml`. Revise os três recursos com plano `free` antes de aplicar.
-2. Informe `FOLLOWUP_FRONTEND_ORIGIN` com a origem HTTPS da Vercel. Informe `FOLLOWUP_ADMIN_API_KEY` com uma chave aleatória e configure a mesma chave nas variáveis de servidor da Vercel. O Blueprint gera `EVOLUTION_API_KEY` e injeta os endereços do banco e do cache.
-3. Confirme `GET` e `HEAD /health` no endereço `onrender.com` e `404` para `/internal/health` e `/internal/v1/webhooks/evolution`. O serviço aplica as migrações de ambos os bancos na inicialização. Os logs do deploy indicam a disponibilidade sem capturar a saída do Evolution.
-4. Para instalação nova, crie o primeiro administrador com o comando do backend abaixo. Para migração, restaure os bancos antes de trocar a origem da API na Vercel.
-5. Na Vercel, atualize `NEXT_PUBLIC_API_BASE_URL` e, se estiver definida, `FOLLOWUP_API_BASE_URL` para a URL do Render. Faça o redeploy do frontend. Entre no painel, conecte um vendedor de teste e confira QR Code, grupo, `ls`, cartão sintético e envio após o prazo.
+1. Depois de publicar a branch `render`, abra **New → Blueprint** no Render, selecione essa branch e revise os dois recursos com plano `free`.
+2. Preencha os segredos no Render. Se o serviço já existir, edite os valores em **Environment** e sincronize o Blueprint da branch `render`. [Segredos em Blueprints](https://render.com/docs/blueprint-spec#prompting-for-secret-values)
 
-O plano gratuito do Render não oferece terminal no serviço web. Para executar um comando administrativo, permita temporariamente o seu IP na lista de acesso externo do PostgreSQL. Carregue o endereço **externo** do banco `followup` na variável local `FOLLOWUP_DATABASE_URL` com `sslmode=require` e use a imagem do backend. O comando solicita a senha de forma interativa. Remova o acesso externo depois da operação. [Acesso externo do Render Postgres](https://render.com/docs/postgresql-creating-connecting#restricting-external-access)
+   | Variável | Valor |
+   | --- | --- |
+   | `FOLLOWUP_DATABASE_URL` | URI TLS do Session pooler do Supabase. |
+   | `FOLLOWUP_FRONTEND_ORIGIN` | Origem HTTPS da Vercel, sem caminho. |
+   | `FOLLOWUP_ADMIN_API_KEY` | Mesma chave privada de servidor que a Vercel usa. Para uma chave nova, use `uv run --python 3.13 python -c "import secrets; print(secrets.token_hex(32))"`. |
 
-```sh
-docker build -t followup-backend-local ./backend
-docker run --rm -it -e FOLLOWUP_DATABASE_URL followup-backend-local \
-  python -m app.admin.bootstrap --email admin@example.invalid
+3. Confirme `GET /health` e `HEAD /health` no endereço `onrender.com`. A inicialização aplica as migrações dos dois esquemas. A Vercel usa essa origem em `NEXT_PUBLIC_API_BASE_URL` e, se estiver definida, em `FOLLOWUP_API_BASE_URL`. Atualize as variáveis e faça o redeploy do frontend.
+4. Para começar com dados novos, crie o primeiro administrador e entre no painel. Cadastre um vendedor de teste e confira QR Code, grupo, `ls` e um envio após o prazo. Ao usar o mesmo número de outro ambiente, mantenha um único Evolution ativo com essa sessão.
+
+O Blueprint gera `EVOLUTION_API_KEY` e configura o endereço do cache. A URI do banco contém a senha e fica nas variáveis privadas do Render.
+
+Para testar um envio em dois minutos, adicione `FOLLOWUP_TEST_FOLLOWUP_MINUTES=2` em **Environment** antes da primeira inicialização. O backend importa esse valor ao criar as configurações do banco.
+
+## Criar o primeiro administrador no Windows
+
+Depois de confirmar a saúde da API, execute na raiz do repositório. O comando pede a URI do banco e solicita a senha do administrador em seguida. Troque o e-mail do exemplo pelo seu.
+
+```powershell
+Push-Location backend
+try {
+    $connection = Read-Host "URI do Session pooler com TLS" -AsSecureString
+    $env:FOLLOWUP_DATABASE_URL = [System.Net.NetworkCredential]::new('', $connection).Password
+    uv run --python 3.13 --with-requirements requirements.txt python -m app.admin.bootstrap --email admin@example.invalid
+} finally {
+    Remove-Item Env:FOLLOWUP_DATABASE_URL -ErrorAction SilentlyContinue
+    Pop-Location
+}
 ```
 
-## Preservar os dados da instalação atual
+## Dados e recuperação
 
-O prazo padrão, o prazo de teste, o modelo vigente, as contas e os vencimentos da fila vêm do banco `followup`. Em uma instalação nova, o prazo padrão é 14 dias. O banco `evolution` contém os registros do provedor e as sessões que a versão fixada persiste em PostgreSQL.
+Uma instalação nova começa com prazo padrão de 14 dias. Para preservar dados do Coolify, use o [backup da instalação antiga](../README.md#backup-e-restauração) e teste a restauração dos esquemas `public` e `evolution_api` em ambiente separado. Pause o executor antigo antes do backup final, confira as datas de vencimento e valide a sessão no destino antes de apontar a Vercel. Se precisar refazer o pareamento, use o mesmo número e confira a fila.
 
-1. Depois que o serviço do Render criar os bancos, suspenda o serviço web de destino. Antes do backup final, pare o FastAPI e o Evolution antigos para congelar a fila e a sessão. Mantenha a instalação antiga disponível para retorno durante a validação.
-2. Use o [backup dos dois bancos no Coolify](../README.md#backup-e-restauração). Autorize temporariamente o acesso do seu IP ao banco de destino e restaure separadamente `followup.dump` e `evolution.dump` nos bancos correspondentes, com `pg_restore --exit-on-error --clean --if-exists --no-owner --no-privileges`. Guarde arquivos e credenciais em armazenamento privado.
-3. Verifique vendedores, vínculos, modelo, horário dos próximos vencimentos e estados das tentativas antes de retomar o serviço web no Render. O backend atualiza seus webhooks gerenciados quando o endereço interno muda.
-4. Verifique se o WhatsApp restaurou a sessão. Se precisar de QR Code, faça o pareamento com o mesmo número e confira o grupo e a fila. Depois de testar um envio, aponte a Vercel para o Render e feche o acesso externo ao PostgreSQL. Em caso de retorno, suspenda o Render antes de religar o executor antigo e concilie os envios ocorridos desde a cópia.
+Para separar os componentes em dois projetos, adicione `EVOLUTION_DATABASE_URL` em **Environment** no Render com a URI TLS do Session pooler do segundo projeto. Configure essa separação antes da primeira conexão ou migre o esquema `evolution_api` em uma parada programada.
 
 ## Limites do perfil gratuito
 
 - O serviço web tem **512 MB e 0,1 CPU** para os três processos. A capacidade com vendedores reais precisa ser medida no Render.
 - O Render suspende o serviço após **15 minutos sem tráfego de entrada**. Um monitor externo pode consultar `GET /health` em intervalos menores durante a janela de uso. Sem execução, o próximo ciclo só processa vencidos após a retomada e a confirmação da sessão. O limite de **750 horas por workspace** é compartilhado.
-- O PostgreSQL gratuito expira em **30 dias** e não tem backup automático. Exporte periodicamente os dois bancos e valide a restauração antes do vencimento. O filesystem do serviço web e o Key Value gratuito são temporários. Teste a recuperação da sessão depois de uma suspensão ou redeploy.
-
-Para usar um PostgreSQL externo com os dois bancos, remova a seção `databases` do Blueprint e substitua `fromDatabase` de `FOLLOWUP_DATABASE_URL` por `sync: false`. Defina `EVOLUTION_DATABASE_URL` como outro segredo com a URL do banco `evolution`. Use conexões diretas com TLS. O cliente do FollowUp depende de uma conexão de sessão para `LISTEN` e para os bloqueios dos workers.
+- O Supabase Free oferece **500 MB por projeto** e pode pausar projetos com uma semana de baixa atividade. Exporte dados que você precise preservar. O filesystem do serviço web e o Key Value Free são temporários. Teste a recuperação da sessão depois de uma suspensão ou redeploy. [Limites do Supabase](https://supabase.com/kb/faqs/platform/database-only-cost) · [Backups no Supabase](https://supabase.com/docs/guides/platform/backups)
 
 [Limites do Render gratuito](https://render.com/docs/free) · [Planos e recursos de computação](https://render.com/docs/compute-plans)

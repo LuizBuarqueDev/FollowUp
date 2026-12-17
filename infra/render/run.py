@@ -7,7 +7,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from urllib.request import urlopen
 
 import psycopg
-from psycopg.errors import DuplicateDatabase
 
 
 EVOLUTION_ROOT = "/evolution"
@@ -16,17 +15,7 @@ EVOLUTION_URL = "http://127.0.0.1:8080"
 
 
 def evolution_database_url() -> str:
-    url = os.getenv("EVOLUTION_DATABASE_URL")
-    if not url:
-        url = os.environ["FOLLOWUP_DATABASE_URL"]
-        with psycopg.connect(url, autocommit=True, connect_timeout=10) as db:
-            exists = db.execute("SELECT 1 FROM pg_database WHERE datname = 'evolution'").fetchone()
-            if exists is None:
-                try:
-                    db.execute("CREATE DATABASE evolution")
-                except DuplicateDatabase:
-                    pass
-        url = urlsplit(url)._replace(path="/evolution").geturl()
+    url = os.getenv("EVOLUTION_DATABASE_URL") or os.environ["FOLLOWUP_DATABASE_URL"]
     parts = urlsplit(url)
     parameters = dict(parse_qsl(parts.query, keep_blank_values=True))
     parameters.update(schema="evolution_api", connection_limit="4")
