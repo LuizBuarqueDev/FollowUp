@@ -10,7 +10,7 @@ Contratos iniciais do FollowUp. Os nomes abaixo pertencem à aplicação. A vers
 | `HEAD /health` | Público | Mesmo status e cabeçalhos do `GET`, sem corpo. |
 | `GET /internal/health` | Rede privada | `200` quando o FastAPI consegue consultar o PostgreSQL ou `503` se a consulta falhar. |
 
-A verificação pública do Coolify indica a disponibilidade do processo FastAPI. No Render, o Nginx usa a prontidão do banco para o `/health` que a plataforma monitora. A rota `/internal/health` continua com acesso privado.
+A verificação pública do Coolify indica a disponibilidade do processo FastAPI. No Render, o Nginx usa a prontidão do banco para o `/health` que a plataforma monitora e reutiliza por até um minuto a última resposta `200`. Depois desse prazo, a próxima requisição consulta o banco novamente. O proxy encaminha falhas assim que detectadas, e `/internal/health` permanece com acesso privado.
 
 ## Conexão com o WhatsApp
 

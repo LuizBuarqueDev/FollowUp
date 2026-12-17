@@ -77,6 +77,7 @@ Para separar os componentes em dois projetos, adicione `EVOLUTION_DATABASE_URL` 
 ## Limites do perfil gratuito
 
 - O serviço web tem **512 MB e 0,1 CPU** para os três processos. A capacidade com vendedores reais precisa ser medida no Render.
+- O Render consulta `/health` a cada poucos segundos. O Nginx reutiliza por até um minuto a resposta bem-sucedida do FastAPI, reduzindo consultas ao PostgreSQL e entradas repetidas no log. Uma falha do banco pode levar até esse intervalo para aparecer na rota pública. [Checagens de saúde do Render](https://render.com/docs/health-checks)
 - O Render suspende o serviço após **15 minutos sem tráfego de entrada**. Um monitor externo pode consultar `GET /health` em intervalos menores durante a janela de uso. Sem execução, o próximo ciclo só processa vencidos após a retomada e a confirmação da sessão. O limite de **750 horas por workspace** é compartilhado.
 - O Supabase Free oferece **500 MB por projeto** e pode pausar projetos com uma semana de baixa atividade. Exporte dados que você precise preservar. O filesystem do serviço web e o Key Value Free são temporários. Teste a recuperação da sessão depois de uma suspensão ou redeploy. [Limites do Supabase](https://supabase.com/kb/faqs/platform/database-only-cost) · [Backups no Supabase](https://supabase.com/docs/guides/platform/backups)
 
