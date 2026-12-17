@@ -28,6 +28,8 @@ O Nginx recebe tráfego público na porta `10000` e expõe as rotas de saúde, c
 
 O pooler em modo sessão mantém a conexão para `LISTEN` e para os bloqueios do PostgreSQL. O FastAPI configura seus timeouts na sessão aberta. [Modo sessão no Supabase](https://supabase.com/kb/troubleshooting/supavisor-and-connection-terminology-explained-9pr_ZO)
 
+Use o banco principal do Supabase, que aparece como `main · Production` no painel. A branch `render` é selecionada no Render, que aplica as migrações durante a inicialização. A integração **GitHub → Deploy to production** do Supabase pode ficar desativada. [Integração GitHub do Supabase](https://supabase.com/docs/guides/deployment/branching/github-integration)
+
 ## Implantar
 
 1. Depois de publicar a branch `render`, abra **New → Blueprint** no Render, selecione essa branch e revise os dois recursos com plano `free`.
@@ -45,6 +47,10 @@ O pooler em modo sessão mantém a conexão para `LISTEN` e para os bloqueios do
 O Blueprint gera `EVOLUTION_API_KEY` e configura o endereço do cache. A URI do banco contém a senha e fica nas variáveis privadas do Render.
 
 Para testar um envio em dois minutos, adicione `FOLLOWUP_TEST_FOLLOWUP_MINUTES=2` em **Environment** antes da primeira inicialização. O backend importa esse valor ao criar as configurações do banco.
+
+### Diagnosticar falhas de migração
+
+Os logs do Render indicam a etapa em execução. Se a migração do Evolution falhar, procure `Migração do Evolution falhou` e o código do Prisma. Confira a senha do banco para `P1000`, o estado do projeto e o endereço do Session pooler para `P1001` e os caracteres reservados na URI para `P1013`. A saída bruta do Prisma fica fora do log. [Referência de erros do Prisma](https://www.prisma.io/docs/orm/reference/error-reference)
 
 ## Criar o primeiro administrador no Windows
 
